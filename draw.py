@@ -598,6 +598,138 @@ def scene_bitcoin(d, x, y, w, h):
     d.text((cx - 5, cy - 9), "B", font=font(16, bold=True), fill=(90, 50, 0))
 
 
+def scene_marbles(d, x, y, w, h):
+    # Gambia's marble vote: a row of tall candidate drums with slotted
+    # lids, voters queueing, one marble caught mid-drop, a blank IEC
+    # board on posts behind them.
+    _sky(d, x, y, w, h, (250, 226, 160), (244, 196, 110))
+    d.rectangle([x, y + h * 0.80, x + w, y + h], fill=(196, 144, 84))
+    # notice board on two posts
+    bx0, by0 = x + w * 0.36, y + h * 0.08
+    bx1, by1 = x + w * 0.64, y + h * 0.34
+    for px in (bx0 + 8, bx1 - 11):
+        d.line([(px, by1), (px, y + h * 0.62)], fill=(110, 78, 40), width=3)
+    d.rectangle([bx0, by0, bx1, by1], fill=(248, 249, 251),
+                outline=(30, 42, 66), width=2)
+    d.rectangle([bx0 + 6, by0 + 6, bx1 - 6, by0 + 15], fill=(20, 85, 160))
+    for i in range(3):
+        d.rectangle([bx0 + 6, by0 + 20 + i * 6, bx1 - 14, by0 + 23 + i * 6],
+                    fill=(190, 198, 208))
+    # candidate drums: body, rim ellipse, slot; a coloured band each
+    drum_cols = [(211, 38, 61), (20, 85, 160), (46, 125, 50),
+                 (233, 163, 25), (240, 243, 246)]
+    for i, col in enumerate(drum_cols):
+        cx = x + w * (0.10 + i * 0.115)
+        top, bot = y + h * 0.52, y + h * 0.86
+        d.rectangle([cx - 13, top, cx + 13, bot], fill=(120, 128, 140))
+        d.rectangle([cx - 13, top + h * 0.13, cx + 13, top + h * 0.22],
+                    fill=col)
+        d.ellipse([cx - 13, top - 4, cx + 13, top + 4], fill=(90, 98, 110))
+        d.rectangle([cx - 5, top - 2, cx + 5, top + 2], fill=(20, 24, 31))
+    # the marble, mid-drop into the middle drum, with motion ticks
+    mx, my = x + w * 0.10 + 2 * w * 0.115, y + h * 0.40
+    d.ellipse([mx - 4, my - 4, mx + 4, my + 4], fill=(255, 255, 255),
+              outline=(120, 90, 20), width=1)
+    d.line([(mx, my - 12), (mx, my - 6)], fill=(120, 90, 20), width=2)
+    # voters queueing on the right: head, body, one arm raised to drop
+    for i in range(3):
+        vx = x + w * (0.70 + i * 0.10)
+        vy = y + h * 0.60
+        d.ellipse([vx - 6, vy - 6, vx + 6, vy + 6], fill=(96, 62, 34))
+        d.polygon([(vx - 8, y + h * 0.88), (vx - 4, vy + 6),
+                   (vx + 4, vy + 6), (vx + 8, y + h * 0.88)],
+                  fill=(150, 40, 60) if i % 2 else (30, 70, 130))
+        if i == 0:
+            d.line([(vx + 4, vy + 10), (vx + 14, vy - 2)],
+                   fill=(96, 62, 34), width=3)
+            d.ellipse([vx + 12, vy - 6, vx + 17, vy - 1],
+                      fill=(255, 255, 255), outline=(120, 90, 20))
+
+
+def scene_intercept(d, x, y, w, h):
+    # Night over Riyadh: skyline silhouette, a ballistic arc coming in,
+    # an interceptor rising to meet it, and the burst where they met.
+    _sky(d, x, y, w, h, (10, 16, 38), (38, 54, 96))
+    for sx, sy in [(0.08, 0.14), (0.30, 0.08), (0.55, 0.18), (0.86, 0.10),
+                   (0.68, 0.06), (0.18, 0.30)]:
+        d.ellipse([x + w * sx - 1, y + h * sy - 1, x + w * sx + 1,
+                   y + h * sy + 1], fill=(220, 228, 240))
+    _buildings(d, x, y, w, h, fill=(8, 12, 26), lit=(255, 196, 92))
+    # incoming ballistic arc, ending exactly at the burst point
+    import math
+    pts = []
+    for t in range(31):
+        u = t / 30
+        px = x + w * (0.06 + 0.525 * u)
+        py = y + h * (0.04 + 0.26 * u - 0.12 * math.sin(math.pi * u))
+        pts.append((px, py))
+    for i in range(0, len(pts) - 1, 2):
+        d.line([pts[i], pts[i + 1]], fill=(255, 140, 90), width=3)
+    # interceptor trail rising from the skyline
+    ix, iy = x + w * 0.80, y + h * 0.86
+    bx, by = x + w * 0.585, y + h * 0.30
+    d.line([(ix, iy), (bx + 8, by + 8)], fill=(160, 210, 255), width=2)
+    d.polygon([(bx + 10, by + 4), (bx + 16, by + 12), (bx + 6, by + 12)],
+              fill=(220, 235, 250))
+    # the burst where they met
+    ex, ey = bx, by
+    for dx, dy in [(0, -11), (8, -8), (11, 0), (8, 8), (0, 11), (-8, 8),
+                   (-11, 0), (-8, -8)]:
+        d.line([(ex, ey), (ex + dx, ey + dy)], fill=(255, 200, 70), width=3)
+    d.ellipse([ex - 5, ey - 5, ex + 5, ey + 5], fill=(255, 236, 160))
+    # a small drone silhouette, second target of the night
+    dx, dy = x + w * 0.88, y + h * 0.22
+    d.line([(dx - 7, dy), (dx + 7, dy)], fill=(200, 208, 218), width=2)
+    d.line([(dx, dy - 5), (dx, dy + 5)], fill=(200, 208, 218), width=2)
+    d.ellipse([dx - 2, dy - 2, dx + 2, dy + 2], fill=(255, 120, 80))
+
+
+def scene_tunnel(d, x, y, w, h):
+    # Inside the Jikeng Tunnel: the arched bore, a semi-trailer alight,
+    # smoke banked against the crown, a bus stopped behind it.
+    _sky(d, x, y, w, h, (52, 56, 64), (30, 32, 38))
+    # tunnel arch: lighter bore cut into the rock face
+    d.pieslice([x + w * 0.06, y + h * 0.02, x + w * 0.94, y + h * 1.10],
+               180, 360, fill=(96, 102, 112))
+    d.rectangle([x + w * 0.06, y + h * 0.52, x + w * 0.94, y + h],
+                fill=(96, 102, 112))
+    d.rectangle([x, y + h * 0.78, x + w, y + h], fill=(40, 42, 48))
+    d.line([(x + w * 0.5, y + h * 0.86), (x + w * 0.5, y + h)],
+           fill=(240, 220, 120), width=2)
+    # smoke banked under the crown
+    for cx, cy, r in [(0.30, 0.20, 16), (0.48, 0.14, 20), (0.66, 0.20, 15),
+                      (0.55, 0.26, 14)]:
+        d.ellipse([x + w * cx - r, y + h * cy - r * 0.55,
+                   x + w * cx + r, y + h * cy + r * 0.55],
+                  fill=(140, 146, 154))
+    # the semi-trailer, alight amidships
+    tx, ty = x + w * 0.30, y + h * 0.52
+    d.rectangle([tx, ty, tx + w * 0.30, ty + h * 0.20], fill=(178, 184, 192))
+    d.rectangle([tx + w * 0.30, ty + h * 0.05, tx + w * 0.37, ty + h * 0.20],
+                fill=(150, 40, 50))
+    for fx in (0.38, 0.46, 0.54):
+        _flame(d, x + w * fx, ty + 2, 10)
+    for wx in (tx + w * 0.03, tx + w * 0.32):
+        d.ellipse([wx, ty + h * 0.18, wx + 9, ty + h * 0.18 + 9],
+                  fill=(16, 18, 22))
+    # the bus stopped behind it, hazard lights on
+    bx, by = x + w * 0.68, y + h * 0.56
+    d.rounded_rectangle([int(bx), int(by), int(bx + w * 0.24),
+                         int(by + h * 0.17)], radius=4,
+                        fill=(52, 96, 150))
+    for i in range(4):
+        wx = bx + 5 + i * (w * 0.05)
+        d.rectangle([wx, by + 4, wx + w * 0.035, by + h * 0.08],
+                    fill=(210, 228, 240))
+    for wx in (bx + w * 0.03, bx + w * 0.18):
+        d.ellipse([wx, by + h * 0.15, wx + 8, by + h * 0.15 + 8],
+                  fill=(16, 18, 22))
+    d.ellipse([bx + 2, by + h * 0.10, bx + 6, by + h * 0.10 + 4],
+              fill=(255, 176, 66))
+    d.ellipse([bx + w * 0.24 - 6, by + h * 0.10, bx + w * 0.24 - 2,
+               by + h * 0.10 + 4], fill=(255, 176, 66))
+
+
 SCENES = {
     "city_drones": scene_city_drones,
     "heat": scene_heat,
@@ -618,6 +750,9 @@ SCENES = {
     "mine": scene_mine,
     "plane": scene_plane,
     "bitcoin": scene_bitcoin,
+    "marbles": scene_marbles,
+    "intercept": scene_intercept,
+    "tunnel": scene_tunnel,
 }
 
 
@@ -640,11 +775,11 @@ COL_W = (W - 2 * MARGIN - 2 * GUT) // 3  # 330
 
 MAST_H = 78
 KPI_H = 66
-HERO_H = 154
-CARD_H = 92
+HERO_H = 194
+CARD_H = 98
 TIME_H = 28
-CHECK_H = 58
-FOOT_H = 44
+ZONE_H = 104
+FOOT_H = 36
 
 
 def draw_masthead(d, counts):
@@ -693,18 +828,19 @@ def draw_kpis(d, y):
 def draw_hero(d, hero, num, x, y):
     d.rectangle([x, y, x + COL_W, y + HERO_H], fill=PAPER,
                 outline=CARD_LINE, width=1)
-    draw_scene(d, hero["scene"], x + 1, y + 1, COL_W - 2, 84,
+    draw_scene(d, hero["scene"], x + 1, y + 1, COL_W - 2, 110,
                figure=hero.get("figure"))
     d.rectangle([x + 1, y + 1, x + 25, y + 19], fill=NAVY)
     d.text((x + 8, y + 3), str(num), font=font(11, bold=True),
            fill=(255, 255, 255))
-    ty = y + 87
+    ty = y + 114
     head = fit_lines(d, hero["headline"], font(20, bold=True), COL_W - 12, 1)
     d.text((x + 6, ty), head[0], font=font(20, bold=True), fill=INK)
     ty += 24
-    sub = fit_lines(d, hero["sub"], font(12), COL_W - 12, 1)
-    d.text((x + 6, ty), sub[0], font=font(12), fill=INK)
-    ty += 15
+    sub = fit_lines(d, hero["sub"], font(12), COL_W - 12, 2)
+    for line in sub:
+        d.text((x + 6, ty), line, font=font(12), fill=INK)
+        ty += 15
     why = fit_lines(d, "WHY: " + hero["why"], font(11), COL_W - 12, 1)
     d.text((x + 6, ty), why[0], font=font(11), fill=(90, 60, 0))
     ty += 14
@@ -716,13 +852,13 @@ def draw_hero(d, hero, num, x, y):
 def draw_card(d, card, num, x, y):
     d.rectangle([x, y, x + COL_W, y + CARD_H], fill=PAPER,
                 outline=CARD_LINE, width=1)
-    draw_scene(d, card["scene"], x + 1, y + 1, COL_W - 2, 46,
+    draw_scene(d, card["scene"], x + 1, y + 1, COL_W - 2, 54,
                figure=card.get("figure"))
     # number chip over the scene's top-left corner
     d.rectangle([x + 1, y + 1, x + 25, y + 19], fill=NAVY)
     d.text((x + 8, y + 3), str(num), font=font(11, bold=True),
            fill=(255, 255, 255))
-    ty = y + 49
+    ty = y + 57
     head = fit_lines(d, card["headline"], font(15, bold=True), COL_W - 12, 1)
     d.text((x + 6, ty), head[0], font=font(15, bold=True), fill=INK)
     ty += 17
@@ -747,7 +883,7 @@ def draw_also(d, y, n_items):
         col = i // rows
         row = i % rows
         x = MARGIN + col * (col_w + GUT)
-        iy = y + 19 + row * 12
+        iy = y + 18 + row * 12
         num = f"{i + 1:2d}."
         d.text((x, iy), num, font=font(11, bold=True), fill=NAVY)
         txt = f"{item['text']} ({item['source']})"
@@ -768,26 +904,21 @@ def draw_timeline(d, y):
     d.text((MARGIN, y + 7), line, font=fnt, fill=(255, 255, 255))
 
 
-def draw_map(d, y, map_h):
-    d.text((MARGIN, y + 2), "WHERE IT HAPPENED", font=font(12, bold=True),
-           fill=NAVY)
-    d.text((MARGIN + text_w(d, "WHERE IT HAPPENED ", font(12, bold=True)) + 4,
-            y + 2), "— pins are the numbered cards above",
-           font=font(11), fill=MUTED)
-    mx, my, mw, mh = MARGIN, y + 18, W - 2 * MARGIN, map_h - 22
-    d.rectangle([mx, my, mx + mw, my + mh], fill=LIGHT_BLUE,
-                outline=CARD_LINE, width=1)
-    # True-shaped continents, drawn in (lon, lat) and projected with the
-    # fitted projection below — full 360° of longitude, latitude cropped
-    # to 85°N..62°S (the inhabited world) and stretched over the strip,
-    # the standard treatment for a wide, short map box. The pins use the
-    # same projection, so every pin's centre falls on the landmass it
-    # names. Simplified silhouettes:
-    # Hudson Bay notch, Florida and Mexico tapers, Brazil's bulge,
-    # Scandinavia, Iberia, Arabia with a shallow Gulf dip, India's
-    # triangle, the SE-Asia peninsula, the Horn of Africa, Australia's
-    # south-eastern bulge.
-    land = [
+# ------------------------------------------------------------------- map
+# True-shaped continents as (lon, lat) polygons, projected at PROPER
+# aspect into the bottom-left map block: one scale for both axes, the
+# world fitted inside the box and centred, so no axis is stretched.
+# Latitude cropped to 85N..62S (the inhabited world). The pins use the
+# same projection, so every pin's centre falls on the landmass it
+# names. Simplified silhouettes: Hudson Bay notch, Florida and Mexico
+# tapers, Brazil's bulge, Scandinavia, Iberia, Arabia with a shallow
+# Gulf dip, India's triangle, the SE-Asia peninsula, the Horn of
+# Africa, a Durban bulge on the KZN coast, Australia's south-eastern
+# bulge.
+MAP_W = 336
+LAT_TOP, LAT_BOT = 85, -62
+
+LAND_SHAPES = [
         # North America: Atlantic side up, Arctic east, Pacific down,
         # Mexico and Central America back to the start.
         [(-168, 65.5), (-161, 70), (-148, 70.5), (-135, 69),
@@ -868,7 +999,8 @@ def draw_map(d, y, map_h):
          (44, 11), (48, 11.2), (51.2, 10.5), (51, 12),
          (46, 5), (41, -1), (40, -6), (40, -11),
          (39, -15), (36, -17), (35.5, -20), (33, -26),
-         (31, -29), (27, -33), (20, -34.8), (19, -33.5),
+         (32.4, -28.2), (31.8, -30.5), (27, -33), (20, -34.8),
+         (19, -33.5),
          (17.5, -32), (16, -28.5), (14.5, -22), (13, -17.5),
          (13, -12), (12, -6), (9.5, -1), (9, 4),
          (4, 6.2), (-3, 5), (-7.5, 4.5), (-13, 8),
@@ -909,57 +1041,81 @@ def draw_map(d, y, map_h):
         [(168, -46), (170, -44), (172.5, -42.5), (171, -43.5),
          (169, -45.5)],
     ]
-    lat_top, lat_bot = 85, -62
+
+
+def map_transform(mx, my, mw, mh):
+    """Return a (lon, lat) -> (px, py) projection that fits the whole
+    world into the box at one uniform scale (proper aspect), centred."""
+    scale = min(mw / 360, mh / (LAT_TOP - LAT_BOT))
+    ox = mx + (mw - 360 * scale) / 2
+    oy = my + (mh - (LAT_TOP - LAT_BOT) * scale) / 2
 
     def proj(lon, lat):
-        return (mx + (lon + 180) / 360 * mw,
-                my + (lat_top - lat) / (lat_top - lat_bot) * mh)
+        return (ox + (lon + 180) * scale, oy + (LAT_TOP - lat) * scale)
 
-    for shape in land:
+    return proj
+
+
+# Pin markers sit a few pixels off their true point where two stories
+# share a coastline, so no two pins overlap; every nudged pin stays on
+# its landmass (audited: point-in-polygon + pairwise distance).
+PIN_NUDGES = {2: (0, 6), 4: (3, 6), 5: (-5, -4), 7: (8, -6),
+              8: (3, 3), 11: (6, -1)}
+PIN_R = 5
+
+
+def draw_bottom(d, y):
+    """Bottom zone: the proportional map block at the left, the
+    date-check box filling the rest of the width."""
+    # --- map block
+    mx, my, mw, mh = MARGIN, y, MAP_W, ZONE_H
+    d.rectangle([mx, my, mx + mw, my + mh], fill=LIGHT_BLUE,
+                outline=CARD_LINE, width=1)
+    proj = map_transform(mx, my, mw, mh)
+    for shape in LAND_SHAPES:
         pts = [proj(lon, lat) for lon, lat in shape]
         d.polygon(pts, fill=(176, 196, 214))
-    # pins: same fitted projection as the landmasses. Three markers
-    # sit a few pixels off their true point so no two pins overlap:
-    # pin 4 (Ukraine power cuts) is nudged off pin 1 (Kyiv), and pins
-    # 7 (Washington) and 11 (New York) are nudged apart — all three
-    # stay on their landmass. Radius 6 keeps close pairs separate.
-    nudges = {4: (3, 2), 7: (-3, 1), 11: (3, -1)}
+    d.text((mx + 6, my + 4), "WHERE IT HAPPENED", font=font(11, bold=True),
+           fill=NAVY)
+    d.text((mx + 6, my + 17), "pins = the numbered stories",
+           font=font(9), fill=MUTED)
     for pin in stories.PINS:
         px, py = proj(pin["lon"], pin["lat"])
-        dx, dy = nudges.get(pin["n"], (0, 0))
+        dx, dy = PIN_NUDGES.get(pin["n"], (0, 0))
         px, py = px + dx, py + dy
-        d.ellipse([px - 6, py - 6, px + 6, py + 6], fill=RED,
-                  outline=(255, 255, 255), width=1)
+        d.ellipse([px - PIN_R, py - PIN_R, px + PIN_R, py + PIN_R],
+                  fill=RED, outline=(255, 255, 255), width=1)
         label = str(pin["n"])
-        fnt = font(8, bold=True)
-        d.text((px - text_w(d, label, fnt) / 2, py - 6), label, font=fnt,
+        fnt = font(8 if pin["n"] < 10 else 7, bold=True)
+        d.text((px - text_w(d, label, fnt) / 2, py - 5), label, font=fnt,
                fill=(255, 255, 255))
-
-
-def draw_datecheck(d, y):
-    d.rectangle([0, y, W, y + CHECK_H], fill=AMBER_BG)
-    d.rectangle([0, y, W, y + CHECK_H], outline=(200, 170, 60), width=1)
-    d.text((MARGIN, y + 4), "DATE-CHECK — NOT 5 DECEMBER",
+    # --- date-check box, right of the map
+    cx = mx + mw + GUT
+    cw = W - MARGIN - cx
+    d.rectangle([cx, y, cx + cw, y + ZONE_H], fill=AMBER_BG)
+    d.rectangle([cx, y, cx + cw, y + ZONE_H], outline=(200, 170, 60),
+                width=1)
+    d.text((cx + 8, y + 6), "DATE-CHECK — NOT 5 DECEMBER",
            font=font(11, bold=True), fill=(120, 80, 0))
     lines = list(stories.DATECHECK)
     if len(lines) > 3:
         raise ValueError(f"date-check has {len(lines)} lines (max 3)")
-    ly = y + 18
+    ly = y + 26
     for line in lines:
-        fitted = fit_lines(d, line, font(10), W - 2 * MARGIN, 1)
-        d.text((MARGIN, ly), fitted[0], font=font(10), fill=(60, 45, 0))
-        ly += 12
+        fitted = fit_lines(d, line, font(10), cw - 16, 1)
+        d.text((cx + 8, ly), fitted[0], font=font(10), fill=(60, 45, 0))
+        ly += 16
 
 
 def draw_footer(d, y, counts):
     tally = "  ·  ".join(
         f"{r} {n}" for r, n in stories.REGION_TALLY.items())
-    d.text((MARGIN, y + 3), tally, font=font(11, bold=True), fill=NAVY)
-    d.text((MARGIN, y + 17),
+    d.text((MARGIN, y + 2), tally, font=font(11, bold=True), fill=NAVY)
+    d.text((MARGIN, y + 14),
            "Sources named on every card and brief; figures re-verified "
            "from those sources at build time. Every scene drawn.",
            font=font(10), fill=MUTED)
-    d.text((MARGIN, y + 31),
+    d.text((MARGIN, y + 25),
            "Badges: CONFIRMED = verified  ·  REPORTED = reported, not yet "
            "confirmed  ·  SCHEDULED = due today.",
            font=font(10), fill=MUTED)
@@ -969,12 +1125,12 @@ def build():
     rows = (len(stories.CARDS) + 2) // 3
     cards_h = rows * CARD_H
     also_rows = (len(stories.ALSO) + 1) // 2
-    also_h = 22 + also_rows * 12
-    map_h = (H - (MAST_H + KPI_H + HERO_H + cards_h + also_h + TIME_H
-                  + CHECK_H + FOOT_H))
-    if map_h < 48:
-        raise ValueError(f"map height {map_h}px too small: too many "
-                         f"cards/briefs")
+    also_h = 18 + also_rows * 12
+    total = (MAST_H + KPI_H + HERO_H + cards_h + also_h + TIME_H
+             + ZONE_H + FOOT_H)
+    if total != H:
+        raise ValueError(f"layout totals {total}px, not {H}: "
+                         f"cards {cards_h}, also {also_h}")
     counts = stories.counts()
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
@@ -999,10 +1155,8 @@ def build():
     y += also_h
     draw_timeline(d, y)
     y += TIME_H
-    draw_map(d, y, map_h)
-    y += map_h
-    draw_datecheck(d, y)
-    y += CHECK_H
+    draw_bottom(d, y)
+    y += ZONE_H
     draw_footer(d, y, counts)
     y += FOOT_H
     assert y == H, f"layout ends at {y}, not {H}"

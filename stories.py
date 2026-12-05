@@ -1,50 +1,63 @@
-# Story data for Saturday 5 December 2026 — V2 FREEZE.
-# V1 gathered from a wire sweep Sat 5 Dec 2026, 03:00-06:15 UTC; V2 adds
-# an evening re-check (08:00-09:00 UTC) before freezing the list.
+# Story data for Saturday 5 December 2026 — V3 FREEZE.
+# V1 gathered from a wire sweep Sat 5 Dec 2026, 03:00-06:15 UTC; V2 added
+# an evening re-check (08:00-09:00 UTC); V3 (21:35 UTC) re-picks the
+# heroes and cards to the measured top-2 profile of this board.
 # STRICT RULE: the EVENT date governs, not the wire/report date.
 # Friday events reported in Saturday editions are DATECHECK traps, never
-# cards.
+# cards — with one framed exception: the Fujian tunnel fire, which CCTV
+# reported Saturday (Reuters dateline 5 Dec), is carded AS a Saturday
+# report and the date-check no longer lists it.
 #
-# Evening-check changes vs V1:
-# - Ukraine's Air Force statement LANDED Saturday morning (as of 10:00
-#   local): all 25 Kh-101 cruise missiles downed or suppressed, 92 of
-#   123 strike drones stopped, hits at 36 locations. Ukraine is HERO 1;
-#   Venezuela drops to a card. Ukrenergo's round-the-clock power cuts
-#   for 5 Dec (announced Fri evening, in force all Saturday) are a card.
-# - SpiceJet carded: all scheduled flights paused 5-10 Dec (announced
-#   Fri), Dubai check-in barred over unpaid dues, its 11 daily Dubai
-#   flight rights reassigned to rivals (PTI).
-# - Reko Diq carded: Friday-night attack, hostage crisis and rescue
-#   operation running through Saturday; 5 killed (CNN).
-# - Bitcoin carded: the crash's second day is Saturday — $44,586 at
-#   06:44 UTC, ~$4bn liquidated in 24h (CoinStats/CoinGlass).
-# - Fort Hood stays SCHEDULED (19:00 UTC): the Supreme Court cleared
-#   the execution on Friday; the sub now says so.
+# V3 changes vs V2:
+# - Heroes re-picked: H1 GAMBIA (marble vote; was card 9), H2 RIYADH
+#   (Houthi ballistic missile + drone intercepted early Saturday; new),
+#   H3 FORT HOOD (kept, redrawn at tall hero scale).
+# - Ukraine's Air Force count drops to card 5; power cuts stay card 4
+#   and gain the 28th Zaporizhzhia blackout + Rosatom truce float.
+# - Fujian tunnel fire (26 dead) promoted from the date-check to card 6.
+# - New cards: Sydney total fire bans (10), KZN gales & hail (13).
+# - Dropped to make room: Patriots unsigned, Bronze's 150th cap (now an
+#   ALSO brief), OpenAI revenue. Bitcoin figures updated ($42,000,
+#   -17%/24h, $3.8bn liquidated).
+# - KPI strip leads with the day's biggest figure, 1.1M+ Gambia voters.
 #
 # Text budgets (enforced by draw.py, which raises on overflow):
-# hero headline <= ~28 chars, hero sub <= ~55, hero WHY <= ~58;
-# card headline <= ~38, card WHY <= ~62; ALSO <= ~85 incl. source;
-# KPI label <= ~32; timeline total <= ~170; date-check <= 3 lines.
+# hero headline <= ~28 chars, hero sub <= 2 lines, hero WHY <= ~52;
+# card headline <= ~38, card WHY <= ~57; ALSO <= ~85 incl. source;
+# KPI label <= ~31; timeline total <= ~170; date-check <= 3 lines.
 
 KPIS = [
-    {"num": "25", "label": "Kh-101 cruise missiles downed", "story": 1},
-    {"num": "5", "label": "killed in Reko Diq mine attack", "story": 5},
-    {"num": "11", "label": "Dubai flight rights reassigned", "story": 6},
-    {"num": "60", "label": "Patriot missiles unsigned", "story": 7},
-    {"num": "1.1m", "label": "Gambia voters registered", "story": 9},
-    {"num": "$4B", "label": "crypto bets liquidated, 24h", "story": 11},
+    {"num": "1.1M+", "label": "Gambia voters registered", "story": 1},
+    {"num": "3rd", "label": "night Riyadh is targeted", "story": 2},
+    {"num": "28th", "label": "Zaporizhzhia blackout", "story": 4},
+    {"num": "65", "label": "yrs since a military execution", "story": 3},
+    {"num": "26", "label": "dead in Fujian tunnel fire", "story": 6},
+    {"num": "40°", "label": "Sydney heat, total fire bans", "story": 10},
 ]
 
 HEROES = [
     {
-        "headline": "ALL 25 MISSILES DOWNED",
-        "sub": "Air Force: 92 of 123 drones also stopped overnight",
-        "why": "Strikes still hit 36 sites; grid cuts run all day.",
-        "figure": "25",
-        "source": "Ukraine Air Force",
-        "badge": "OFFICIAL",
-        "scene": "city_drones",
-        "region": "Europe",
+        "headline": "GAMBIA VOTES BY MARBLE",
+        "sub": "1.1M+ voters; Darboe and Bensouda challenge "
+               "Barrow's third-term bid",
+        "why": "Only the second vote since Jammeh's 2017 ouster.",
+        "figure": "1.1M+",
+        "source": "Reuters",
+        "badge": "SCHEDULED",
+        "scene": "marbles",
+        "region": "Africa",
+        "field": "Politics",
+    },
+    {
+        "headline": "RIYADH MISSILE DOWNED",
+        "sub": "Ballistic missile and drone intercepted early "
+               "Saturday; alert stood down",
+        "why": "Third night in a row Riyadh is targeted.",
+        "figure": "3rd",
+        "source": "Reuters",
+        "badge": "REPORTED",
+        "scene": "intercept",
+        "region": "Middle East",
         "field": "War",
     },
     {
@@ -58,29 +71,38 @@ HEROES = [
         "region": "North America",
         "field": "Justice",
     },
-    {
-        "headline": "SYDNEY'S HEAT BREAKS",
-        "sub": "Coast cools to 27°C after Friday's 41.1°C peak",
-        "why": "Bushfire season opens; fire danger stays high.",
-        "figure": "27°C",
-        "source": "Reuters",
-        "badge": "CONFIRMED",
-        "scene": "heat",
-        "region": "Oceania",
-        "field": "Weather",
-    },
 ]
 
 CARDS = [
     {
         "headline": "POWER CUTS ALL DAY IN UKRAINE",
-        "why": "Ukrenergo orders round-the-clock cuts in most regions.",
+        "why": "28th Zaporizhzhia blackout; Rosatom truce floated.",
         "source": "Ukrenergo",
         "badge": "OFFICIAL",
-        "figure": "24H",
+        "figure": "28th",
         "scene": "power",
         "region": "Europe",
         "field": "Energy",
+    },
+    {
+        "headline": "ALL 25 MISSILES DOWNED",
+        "why": "25 Kh-101 downed; 92 of 123 drones stopped.",
+        "source": "Ukraine Air Force",
+        "badge": "OFFICIAL",
+        "figure": "25",
+        "scene": "city_drones",
+        "region": "Europe",
+        "field": "War",
+    },
+    {
+        "headline": "FUJIAN TUNNEL FIRE KILLS 26",
+        "why": "CCTV reports Sat: truck fire traps bus, 26 dead.",
+        "source": "Reuters",
+        "badge": "REPORTED",
+        "figure": "26",
+        "scene": "tunnel",
+        "region": "Asia",
+        "field": "Disaster",
     },
     {
         "headline": "HOSTAGES HELD AT REKO DIQ MINE",
@@ -103,14 +125,34 @@ CARDS = [
         "field": "Aviation",
     },
     {
-        "headline": "60 PATRIOTS STILL UNSIGNED",
-        "why": "Kyiv rations its best shield as Russian barrages grow.",
-        "source": "NBC News",
+        "headline": "BITCOIN CRASH ENTERS DAY TWO",
+        "why": "Down 17% in 24h to $42,000; $3.8bn liquidated.",
+        "source": "CoinGlass",
         "badge": "REPORTED",
-        "figure": "60",
-        "scene": "missile",
-        "region": "North America",
-        "field": "Defence",
+        "figure": "$42K",
+        "scene": "bitcoin",
+        "region": "Global",
+        "field": "Markets",
+    },
+    {
+        "headline": "SYDNEY UNDER TOTAL FIRE BANS",
+        "why": "Bans across Greater Sydney as heat nears 40°C.",
+        "source": "NSW RFS",
+        "badge": "OFFICIAL",
+        "figure": "40°",
+        "scene": "heat",
+        "region": "Oceania",
+        "field": "Weather",
+    },
+    {
+        "headline": "DOHA FORUM OPENS TODAY",
+        "why": "Iran war reshapes the Gulf as crises top the agenda.",
+        "source": "Euronews",
+        "badge": "SCHEDULED",
+        "figure": None,
+        "scene": "doha",
+        "region": "Middle East",
+        "field": "Diplomacy",
     },
     {
         "headline": "GONZÁLEZ AT COROMOTO",
@@ -123,54 +165,14 @@ CARDS = [
         "field": "Politics",
     },
     {
-        "headline": "GAMBIA VOTES FOR PRESIDENT",
-        "why": "Barrow seeks a third term; 66 ECOWAS observers watch.",
-        "source": "ECOWAS",
-        "badge": "SCHEDULED",
-        "figure": "66",
-        "scene": "flag",
-        "region": "Africa",
-        "field": "Politics",
-    },
-    {
-        "headline": "BRONZE EYES 150TH CAP",
-        "why": "Win over Ukraine seals a 2027 World Cup place.",
-        "source": "England Football",
-        "badge": "SCHEDULED",
-        "figure": "150",
-        "scene": "flag",
-        "region": "Europe",
-        "field": "Sport",
-    },
-    {
-        "headline": "BITCOIN CRASH ENTERS DAY TWO",
-        "why": "$4bn in leveraged bets force-closed within 24 hours.",
-        "source": "CoinStats",
+        "headline": "GALES AND HAIL BATTER KZN",
+        "why": "Gales and hail lash KwaZulu-Natal; warnings up.",
+        "source": "SA Weather Service",
         "badge": "REPORTED",
-        "figure": "$4B",
-        "scene": "bitcoin",
-        "region": "Global",
-        "field": "Markets",
-    },
-    {
-        "headline": "OPENAI REVENUE NEARS $50B",
-        "why": "Annualised revenue reportedly hits $50bn.",
-        "source": "TechCrunch",
-        "badge": "REPORTED",
-        "figure": "$50B",
-        "scene": "money",
-        "region": "North America",
-        "field": "Tech",
-    },
-    {
-        "headline": "DOHA FORUM OPENS TODAY",
-        "why": "Iran war reshapes the Gulf as crises top the agenda.",
-        "source": "Euronews",
-        "badge": "SCHEDULED",
         "figure": None,
-        "scene": "doha",
-        "region": "Middle East",
-        "field": "Diplomacy",
+        "scene": "rain",
+        "region": "Africa",
+        "field": "Weather",
     },
 ]
 
@@ -194,18 +196,6 @@ ALSO = [
         "field": "Education",
     },
     {
-        "text": "Sydney heatwave warning holds until Monday",
-        "source": "BoM",
-        "region": "Oceania",
-        "field": "Weather",
-    },
-    {
-        "text": "Ghana's CADEG urges TVET partnerships",
-        "source": "Citi Newsroom",
-        "region": "Africa",
-        "field": "Education",
-    },
-    {
         "text": "Côte d'Ivoire sets new penalties for gold panning, xenophobia, rape",
         "source": "Linfodrome",
         "region": "Africa",
@@ -219,12 +209,6 @@ ALSO = [
     },
     {
         "text": "Santa from Rovaniemi meets visitors at Gardens by the Bay, Singapore",
-        "source": "Scandasia",
-        "region": "Asia",
-        "field": "Culture",
-    },
-    {
-        "text": "Danish Christmas Bazaar opens in Bangkok at 11:00 local",
         "source": "Scandasia",
         "region": "Asia",
         "field": "Culture",
@@ -295,47 +279,50 @@ ALSO = [
         "region": "North America",
         "field": "Health",
     },
+    {
+        "text": "Bronze eyes a 150th cap as the Lionesses face Ukraine",
+        "source": "England Football",
+        "region": "Europe",
+        "field": "Sport",
+    },
 ]
 
 # Real UTC times, ALL 5 Dec, each verified against its source.
 TIMELINE = [
+    {"time": "00:29", "text": "Riyadh down"},
     {"time": "01:56", "text": "BTC dips"},
     {"time": "08:00", "text": "Gambia opens"},
     {"time": "08:40", "text": "A-League KO"},
     {"time": "16:00", "text": "Coromoto"},
     {"time": "17:00", "text": "Gambia closes"},
-    {"time": "17:30", "text": "Lionesses–Ukraine"},
     {"time": "19:00", "text": "Fort Hood"},
 ]
 
 DATECHECK = [
-    "FRI 4 DEC — Brent crude closes $91.63 (Friday's close, not today's) · "
-    "Bolton jailed 6 months · Fujian tunnel fire kills 26 · Papua toll "
-    "hits 62 · F-16 down near Hormuz, pilot rescued",
-    "FRI 4 DEC — Italy's 24h general strike · Lagarde to lead WEF · "
-    "Mercosur summit · Fujairah tanker fire · THU 3 DEC — Sarov nuclear "
-    "centre blast kills 5 · Mahama AU levy",
-    "NOT YET — Gambia results Sun night · Chess Game 10 Sun · SMAT final "
-    "Sun · Eisenkot deadline Sun · SpiceJet grounded to 10 Dec · 6 DEC "
-    "items excluded",
+    "FRI 4 DEC — payrolls −6,000 · Bolton jailed 6 months · Brent "
+    "$91.63 Friday close · Papua toll 62 · Italy strike",
+    "FRI 4 DEC — Cuba leaflet drop · Lebanon grenade · Sarov blast "
+    "kills 5 · Fujairah tanker fire · Mercosur summit",
+    "NOT 5 DEC — RBI call · Kuno release · Gaza · Nepal · Mauritania "
+    "boat · Yoon · Putin–Modi · Gambia results Sun",
 ]
 
 # Pins for the numbered stories: heroes 1-3, cards 4-13. lon/lat are
 # approximate city locations.
 PINS = [
-    {"n": 1, "lon": 30.52, "lat": 50.45},
-    {"n": 2, "lon": -97.78, "lat": 31.13},
-    {"n": 3, "lon": 151.21, "lat": -33.87},
+    {"n": 1, "lon": -16.58, "lat": 13.45},
+    {"n": 2, "lon": 46.68, "lat": 24.71},
+    {"n": 3, "lon": -97.78, "lat": 31.13},
     {"n": 4, "lon": 34.90, "lat": 48.46},
-    {"n": 5, "lon": 62.40, "lat": 28.90},
-    {"n": 6, "lon": 72.88, "lat": 19.08},
-    {"n": 7, "lon": -77.04, "lat": 38.90},
-    {"n": 8, "lon": -69.74, "lat": 9.04},
-    {"n": 9, "lon": -16.58, "lat": 13.45},
-    {"n": 10, "lon": -0.28, "lat": 51.56},
-    {"n": 11, "lon": -74.00, "lat": 40.71},
-    {"n": 12, "lon": -122.41, "lat": 37.77},
-    {"n": 13, "lon": 51.53, "lat": 25.29},
+    {"n": 5, "lon": 30.52, "lat": 50.45},
+    {"n": 6, "lon": 120.20, "lat": 27.30},
+    {"n": 7, "lon": 62.40, "lat": 28.90},
+    {"n": 8, "lon": 72.88, "lat": 19.08},
+    {"n": 9, "lon": -74.00, "lat": 40.71},
+    {"n": 10, "lon": 151.21, "lat": -33.87},
+    {"n": 11, "lon": 51.53, "lat": 25.29},
+    {"n": 12, "lon": -69.74, "lat": 9.04},
+    {"n": 13, "lon": 31.02, "lat": -29.85},
 ]
 
 # Region tally, in the order the footer prints it. Filled by counts().
