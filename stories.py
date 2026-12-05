@@ -1,12 +1,25 @@
-# Story data for Saturday 5 December 2026 — FREEZE version.
-# Gathered from a fresh wire sweep Sat 5 Dec 2026, 03:00-06:15 UTC.
+# Story data for Saturday 5 December 2026 — V2 FREEZE.
+# V1 gathered from a wire sweep Sat 5 Dec 2026, 03:00-06:15 UTC; V2 adds
+# an evening re-check (08:00-09:00 UTC) before freezing the list.
 # STRICT RULE: the EVENT date governs, not the wire/report date.
 # Friday events reported in Saturday editions are DATECHECK traps, never
-# cards. Ukraine's Air Force morning statement had NOT landed by the
-# freeze (06:15 UTC); the overnight Kyiv hits are the Friday-evening
-# attack (2 killed, 12 injured) reported overnight, so Ukraine sits in
-# DATECHECK and the Hegseth card only. If the statement lands with a
-# Saturday count before the build closes, promote Ukraine to H1.
+# cards.
+#
+# Evening-check changes vs V1:
+# - Ukraine's Air Force statement LANDED Saturday morning (as of 10:00
+#   local): all 25 Kh-101 cruise missiles downed or suppressed, 92 of
+#   123 strike drones stopped, hits at 36 locations. Ukraine is HERO 1;
+#   Venezuela drops to a card. Ukrenergo's round-the-clock power cuts
+#   for 5 Dec (announced Fri evening, in force all Saturday) are a card.
+# - SpiceJet carded: all scheduled flights paused 5-10 Dec (announced
+#   Fri), Dubai check-in barred over unpaid dues, its 11 daily Dubai
+#   flight rights reassigned to rivals (PTI).
+# - Reko Diq carded: Friday-night attack, hostage crisis and rescue
+#   operation running through Saturday; 5 killed (CNN).
+# - Bitcoin carded: the crash's second day is Saturday — $44,586 at
+#   06:44 UTC, ~$4bn liquidated in 24h (CoinStats/CoinGlass).
+# - Fort Hood stays SCHEDULED (19:00 UTC): the Supreme Court cleared
+#   the execution on Friday; the sub now says so.
 #
 # Text budgets (enforced by draw.py, which raises on overflow):
 # hero headline <= ~28 chars, hero sub <= ~55, hero WHY <= ~58;
@@ -14,15 +27,37 @@
 # KPI label <= ~32; timeline total <= ~170; date-check <= 3 lines.
 
 KPIS = [
-    {"num": "27°C", "label": "Sydney's Saturday top"},
-    {"num": "60", "label": "Patriot missiles unsigned"},
-    {"num": "150", "label": "Bronze's England caps"},
-    {"num": "1.1m", "label": "Gambia voters registered"},
-    {"num": "321", "label": "Venezuela political prisoners"},
-    {"num": "$50B", "label": "OpenAI revenue, reported"},
+    {"num": "25", "label": "Kh-101 cruise missiles downed", "story": 1},
+    {"num": "5", "label": "killed in Reko Diq mine attack", "story": 5},
+    {"num": "11", "label": "Dubai flight rights reassigned", "story": 6},
+    {"num": "60", "label": "Patriot missiles unsigned", "story": 7},
+    {"num": "1.1m", "label": "Gambia voters registered", "story": 9},
+    {"num": "$4B", "label": "crypto bets liquidated, 24h", "story": 11},
 ]
 
 HEROES = [
+    {
+        "headline": "ALL 25 MISSILES DOWNED",
+        "sub": "Air Force: 92 of 123 drones also stopped overnight",
+        "why": "Strikes still hit 36 sites; grid cuts run all day.",
+        "figure": "25",
+        "source": "Ukraine Air Force",
+        "badge": "OFFICIAL",
+        "scene": "city_drones",
+        "region": "Europe",
+        "field": "War",
+    },
+    {
+        "headline": "FIRING SQUAD AT 1 P.M.",
+        "sub": "Supreme Court clears Hasan's 1 p.m. CST execution",
+        "why": "First US military execution since 1961.",
+        "figure": "1961",
+        "source": "Reuters",
+        "badge": "SCHEDULED",
+        "scene": "execution",
+        "region": "North America",
+        "field": "Justice",
+    },
     {
         "headline": "SYDNEY'S HEAT BREAKS",
         "sub": "Coast cools to 27°C after Friday's 41.1°C peak",
@@ -34,31 +69,39 @@ HEROES = [
         "region": "Oceania",
         "field": "Weather",
     },
-    {
-        "headline": "FIRING SQUAD AT 1 P.M.",
-        "sub": "Nidal Hasan dies by firing squad at 1 p.m. CST",
-        "why": "First US military execution since 1961.",
-        "figure": "1961",
-        "source": "Reuters",
-        "badge": "SCHEDULED",
-        "scene": "court",
-        "region": "North America",
-        "field": "Justice",
-    },
-    {
-        "headline": "GONZÁLEZ AT COROMOTO",
-        "sub": "Opposition pair due at pilgrimage in Guanare",
-        "why": "First outing together since his Thursday return.",
-        "figure": "321",
-        "source": "AP",
-        "badge": "SCHEDULED",
-        "scene": "pilgrimage",
-        "region": "South America",
-        "field": "Politics",
-    },
 ]
 
 CARDS = [
+    {
+        "headline": "POWER CUTS ALL DAY IN UKRAINE",
+        "why": "Ukrenergo orders round-the-clock cuts in most regions.",
+        "source": "Ukrenergo",
+        "badge": "OFFICIAL",
+        "figure": "24H",
+        "scene": "power",
+        "region": "Europe",
+        "field": "Energy",
+    },
+    {
+        "headline": "HOSTAGES HELD AT REKO DIQ MINE",
+        "why": "Gunmen seized workers at Barrick's mine; rescue on.",
+        "source": "CNN",
+        "badge": "REPORTED",
+        "figure": "5",
+        "scene": "mine",
+        "region": "South Asia",
+        "field": "Security",
+    },
+    {
+        "headline": "SPICEJET GROUNDS EVERY FLIGHT",
+        "why": "All scheduled flights off 5-10 Dec; Dubai rights moved.",
+        "source": "PTI",
+        "badge": "CONFIRMED",
+        "figure": "11",
+        "scene": "plane",
+        "region": "South Asia",
+        "field": "Aviation",
+    },
     {
         "headline": "60 PATRIOTS STILL UNSIGNED",
         "why": "Kyiv rations its best shield as Russian barrages grow.",
@@ -68,6 +111,16 @@ CARDS = [
         "scene": "missile",
         "region": "North America",
         "field": "Defence",
+    },
+    {
+        "headline": "GONZÁLEZ AT COROMOTO",
+        "why": "First outing together since his Thursday return.",
+        "source": "AP",
+        "badge": "SCHEDULED",
+        "figure": "321",
+        "scene": "pilgrimage",
+        "region": "South America",
+        "field": "Politics",
     },
     {
         "headline": "GAMBIA VOTES FOR PRESIDENT",
@@ -90,6 +143,16 @@ CARDS = [
         "field": "Sport",
     },
     {
+        "headline": "BITCOIN CRASH ENTERS DAY TWO",
+        "why": "$4bn in leveraged bets force-closed within 24 hours.",
+        "source": "CoinStats",
+        "badge": "REPORTED",
+        "figure": "$4B",
+        "scene": "bitcoin",
+        "region": "Global",
+        "field": "Markets",
+    },
+    {
         "headline": "OPENAI REVENUE NEARS $50B",
         "why": "Annualised revenue reportedly hits $50bn.",
         "source": "TechCrunch",
@@ -105,7 +168,7 @@ CARDS = [
         "source": "Euronews",
         "badge": "SCHEDULED",
         "figure": None,
-        "scene": "globe",
+        "scene": "doha",
         "region": "Middle East",
         "field": "Diplomacy",
     },
@@ -208,40 +271,71 @@ ALSO = [
         "region": "Oceania",
         "field": "Sport",
     },
+    {
+        "text": "World's largest wildlife crossing opens over US 101, California",
+        "source": "Inshorts",
+        "region": "North America",
+        "field": "Environment",
+    },
+    {
+        "text": "India women beat Nepal by 10 wickets to lead series 3-0",
+        "source": "NewKerala",
+        "region": "South Asia",
+        "field": "Sport",
+    },
+    {
+        "text": "India, Bangladesh close joint boundary conference in Delhi",
+        "source": "NewKerala",
+        "region": "South Asia",
+        "field": "Diplomacy",
+    },
+    {
+        "text": "US measles cases hit 6,943 in 2026, the most since 1991",
+        "source": "NewKerala",
+        "region": "North America",
+        "field": "Health",
+    },
 ]
 
 # Real UTC times, ALL 5 Dec, each verified against its source.
 TIMELINE = [
-    {"time": "08:00", "text": "Gambia polls open"},
-    {"time": "08:40", "text": "A-League kick-off"},
-    {"time": "16:00", "text": "Coromoto pilgrimage"},
+    {"time": "01:56", "text": "BTC dips"},
+    {"time": "08:00", "text": "Gambia opens"},
+    {"time": "08:40", "text": "A-League KO"},
+    {"time": "16:00", "text": "Coromoto"},
+    {"time": "17:00", "text": "Gambia closes"},
     {"time": "17:30", "text": "Lionesses–Ukraine"},
-    {"time": "19:00", "text": "Fort Hood execution"},
+    {"time": "19:00", "text": "Fort Hood"},
 ]
 
 DATECHECK = [
-    "FRI 4 DEC — F-16 down near Hormuz, pilot rescued · Tuam: 21 more remains "
-    "(130) · Burnham–Macron call fake · Holiday pardoned · Sweden cabinet "
-    "sworn in · Kyiv: 2 killed, 12 hurt",
-    "FRI 4 DEC — Italy's 24h general strike · Lagarde to lead WEF · Trappes "
-    "tribute · DWP sites back · Manipur speech · Bhutan chiefs meet · "
-    "Mercosur summit · Fujairah tanker fire",
-    "THU 3 DEC — Mahama AU levy · Kindiki DP warning · Clipper flyby · Gaza "
-    "floods · Houthi strike · NOT YET: Gambia results · Fort Hood outcome · "
-    "SMAT final Sun · Chess Game 10 Sun",
+    "FRI 4 DEC — Brent crude closes $91.63 (Friday's close, not today's) · "
+    "Bolton jailed 6 months · Fujian tunnel fire kills 26 · Papua toll "
+    "hits 62 · F-16 down near Hormuz, pilot rescued",
+    "FRI 4 DEC — Italy's 24h general strike · Lagarde to lead WEF · "
+    "Mercosur summit · Fujairah tanker fire · THU 3 DEC — Sarov nuclear "
+    "centre blast kills 5 · Mahama AU levy",
+    "NOT YET — Gambia results Sun night · Chess Game 10 Sun · SMAT final "
+    "Sun · Eisenkot deadline Sun · SpiceJet grounded to 10 Dec · 6 DEC "
+    "items excluded",
 ]
 
-# Pins for the numbered stories: heroes 1–3, cards 4–8. lon/lat are
+# Pins for the numbered stories: heroes 1-3, cards 4-13. lon/lat are
 # approximate city locations.
 PINS = [
-    {"n": 1, "lon": 151.21, "lat": -33.87},
+    {"n": 1, "lon": 30.52, "lat": 50.45},
     {"n": 2, "lon": -97.78, "lat": 31.13},
-    {"n": 3, "lon": -69.74, "lat": 9.04},
-    {"n": 4, "lon": -77.04, "lat": 38.90},
-    {"n": 5, "lon": -16.58, "lat": 13.45},
-    {"n": 6, "lon": -0.28, "lat": 51.56},
-    {"n": 7, "lon": -122.41, "lat": 37.77},
-    {"n": 8, "lon": 51.53, "lat": 25.29},
+    {"n": 3, "lon": 151.21, "lat": -33.87},
+    {"n": 4, "lon": 34.90, "lat": 48.46},
+    {"n": 5, "lon": 62.40, "lat": 28.90},
+    {"n": 6, "lon": 72.88, "lat": 19.08},
+    {"n": 7, "lon": -77.04, "lat": 38.90},
+    {"n": 8, "lon": -69.74, "lat": 9.04},
+    {"n": 9, "lon": -16.58, "lat": 13.45},
+    {"n": 10, "lon": -0.28, "lat": 51.56},
+    {"n": 11, "lon": -74.00, "lat": 40.71},
+    {"n": 12, "lon": -122.41, "lat": 37.77},
+    {"n": 13, "lon": 51.53, "lat": 25.29},
 ]
 
 # Region tally, in the order the footer prints it. Filled by counts().

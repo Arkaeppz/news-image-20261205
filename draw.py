@@ -408,6 +408,196 @@ def scene_globe(d, x, y, w, h):
     d.ellipse([cx + 2, cy + 4, cx + 12, cy + 14], fill=(46, 125, 50))
 
 
+def scene_execution(d, x, y, w, h):
+    # Execution chamber, abstract and respectful: an empty gurney, an
+    # IV stand and a wall clock. No person, no gore.
+    _sky(d, x, y, w, h, (198, 206, 216), (168, 178, 192))
+    d.rectangle([x, y + h * 0.78, x + w, y + h], fill=(110, 118, 130))
+    # wall clock
+    cx, cy = x + w * 0.13, y + h * 0.30
+    d.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], fill=(245, 247, 250),
+              outline=(60, 66, 76), width=2)
+    d.line([(cx, cy), (cx, cy - 6)], fill=(60, 66, 76), width=2)
+    d.line([(cx, cy), (cx + 5, cy + 2)], fill=(60, 66, 76), width=2)
+    # gurney: slab, pillow, two straps, legs, wheels
+    gx0, gx1 = x + w * 0.26, x + w * 0.72
+    gy = y + h * 0.60
+    d.rectangle([gx0, gy, gx1, gy + h * 0.07], fill=(238, 240, 244),
+                outline=(90, 98, 110))
+    d.rectangle([gx0 + 3, gy - h * 0.07, gx0 + w * 0.09, gy],
+                fill=(250, 251, 252), outline=(90, 98, 110))
+    for fx in (0.38, 0.58):
+        sx = x + w * fx
+        d.line([(sx, gy - 1), (sx, gy + h * 0.07 + 1)], fill=(40, 44, 52),
+               width=3)
+    for fx in (0.32, 0.66):
+        lx = x + w * fx
+        d.line([(lx, gy + h * 0.07), (lx, y + h * 0.84)], fill=(90, 98, 110),
+               width=3)
+        d.ellipse([lx - 4, y + h * 0.82, lx + 4, y + h * 0.82 + 8],
+                  fill=(40, 44, 52))
+    # IV stand: pole, bag, drip line down to the gurney
+    px = x + w * 0.82
+    d.line([(px, y + h * 0.16), (px, y + h * 0.84)], fill=(70, 76, 88),
+           width=3)
+    d.line([(px - 8, y + h * 0.84), (px + 8, y + h * 0.84)],
+           fill=(70, 76, 88), width=3)
+    d.rounded_rectangle([px - 7, y + h * 0.18, px + 7, y + h * 0.40],
+                        radius=4, fill=(178, 219, 238), outline=(70, 76, 88))
+    d.line([(px, y + h * 0.40), (px - w * 0.05, y + h * 0.52),
+            (x + w * 0.66, y + h * 0.58)], fill=(70, 76, 88), width=2)
+
+
+def scene_doha(d, x, y, w, h):
+    # Conference hall: a big screen with an abstract globe, a row of
+    # flags, and delegates seated behind a long table.
+    _sky(d, x, y, w, h, (14, 52, 84), (12, 84, 104))
+    sx0, sy0 = x + w * 0.34, y + h * 0.08
+    sx1, sy1 = x + w * 0.94, y + h * 0.52
+    d.rectangle([sx0, sy0, sx1, sy1], fill=(216, 230, 240))
+    cx, cy = (sx0 + sx1) / 2, (sy0 + sy1) / 2
+    r = (sy1 - sy0) * 0.36
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(46, 111, 183))
+    d.line([(cx - r, cy), (cx + r, cy)], fill=(255, 255, 255), width=1)
+    d.line([(cx, cy - r), (cx, cy + r)], fill=(255, 255, 255), width=1)
+    flag_cols = [(211, 38, 61), (255, 214, 64), (46, 125, 50),
+                 (255, 255, 255)]
+    for i, col in enumerate(flag_cols):
+        fx = x + w * (0.06 + i * 0.07)
+        d.line([(fx, y + h * 0.10), (fx, y + h * 0.52)],
+               fill=(200, 208, 218), width=2)
+        d.rectangle([fx, y + h * 0.10, fx + w * 0.045, y + h * 0.24],
+                    fill=col)
+    for i in range(6):
+        hx = x + w * (0.16 + i * 0.13)
+        hy = y + h * 0.62
+        d.ellipse([hx - 6, hy - 12, hx + 6, hy], fill=(240, 205, 170))
+        d.polygon([(hx - 10, y + h * 0.78), (hx - 6, hy),
+                   (hx + 6, hy), (hx + 10, y + h * 0.78)],
+                  fill=(30, 42, 66) if i % 2 else (90, 40, 50))
+    d.rectangle([x + w * 0.06, y + h * 0.74, x + w * 0.96, y + h * 0.84],
+                fill=(96, 64, 32))
+    d.rectangle([x + w * 0.06, y + h * 0.84, x + w * 0.96, y + h],
+                fill=(60, 40, 22))
+
+
+def scene_power(d, x, y, w, h):
+    # Blackout: a dark skyline under a moon, one candle-amber window,
+    # and a pylon whose wire sparks at a break.
+    _sky(d, x, y, w, h, (8, 14, 30), (26, 38, 66))
+    mx, my = x + w * 0.10, y + h * 0.16
+    d.ellipse([mx - 7, my - 7, mx + 7, my + 7], fill=(232, 236, 240))
+    d.ellipse([mx - 3, my - 8, mx + 8, my + 6], fill=(8, 14, 30))
+    _buildings(d, x, y, w, h, fill=(10, 16, 28), lit=(24, 34, 54))
+    wx, wy = x + w * 0.30, y + h * 0.52
+    d.rectangle([wx, wy, wx + 7, wy + 9], fill=(255, 176, 66))
+    d.ellipse([wx - 3, wy - 3, wx + 10, wy + 12], outline=(255, 176, 66))
+    px = x + w * 0.78
+    d.line([(px - 12, y + h), (px, y + h * 0.18)], fill=(150, 160, 175),
+           width=3)
+    d.line([(px + 12, y + h), (px, y + h * 0.18)], fill=(150, 160, 175),
+           width=3)
+    d.line([(px - 18, y + h * 0.24), (px + 18, y + h * 0.24)],
+           fill=(150, 160, 175), width=3)
+    d.arc([x + w * 0.30, y + h * 0.10, px - 18, y + h * 0.42], 20, 160,
+          fill=(150, 160, 175), width=2)
+    ex, ey = x + w * 0.52, y + h * 0.30
+    for dx, dy in [(0, -6), (5, -4), (6, 0), (5, 4), (0, 6), (-5, 4),
+                   (-6, 0), (-5, -4)]:
+        d.line([(ex, ey), (ex + dx, ey + dy)], fill=(255, 200, 60), width=2)
+
+
+def scene_mine(d, x, y, w, h):
+    # Open-pit mine: terraced benches, a headframe tower, a haul truck.
+    _sky(d, x, y, w, h, (244, 214, 150), (228, 178, 110))
+    _sun(d, x + w * 0.88, y + h * 0.24, 10)
+    # stepped benches: three stacked slabs of decreasing width
+    slabs = [(0.15, 0.42, 0.40, 0.56, (176, 128, 84)),
+             (0.10, 0.56, 0.48, 0.72, (156, 106, 66)),
+             (0.05, 0.72, 0.56, 1.00, (136, 88, 52))]
+    for fx0, fy0, fx1, fy1, col in slabs:
+        d.rectangle([x + w * fx0, y + h * fy0, x + w * fx1, y + h * fy1],
+                    fill=col)
+        d.line([(x + w * fx0, y + h * fy0), (x + w * fx1, y + h * fy0)],
+               fill=(110, 70, 40), width=2)
+    hx = x + w * 0.68
+    d.line([(hx - 10, y + h), (hx, y + h * 0.22)], fill=(70, 60, 50),
+           width=3)
+    d.line([(hx + 14, y + h), (hx, y + h * 0.22)], fill=(70, 60, 50),
+           width=3)
+    d.line([(hx - 6, y + h * 0.55), (hx + 9, y + h * 0.55)],
+           fill=(70, 60, 50), width=2)
+    d.ellipse([hx - 6, y + h * 0.16, hx + 6, y + h * 0.16 + 12],
+              outline=(70, 60, 50), width=2)
+    tx, ty = x + w * 0.72, y + h * 0.78
+    d.rectangle([tx, ty, tx + w * 0.10, ty + h * 0.12], fill=(233, 163, 25))
+    d.rectangle([tx + w * 0.10, ty + h * 0.03, tx + w * 0.135, ty + h * 0.12],
+                fill=(200, 60, 40))
+    for wx in (tx + w * 0.015, tx + w * 0.095):
+        d.ellipse([wx, ty + h * 0.10, wx + 9, ty + h * 0.10 + 9],
+                  fill=(30, 32, 38))
+
+
+def scene_plane(d, x, y, w, h):
+    # A grounded airliner: parked at a terminal, coned and barriered.
+    _sky(d, x, y, w, h, (196, 222, 244), (232, 240, 248))
+    d.rectangle([x, y + h * 0.30, x + w * 0.16, y + h * 0.78],
+                fill=(150, 162, 178))
+    for wy in range(int(y + h * 0.38), int(y + h * 0.70), 8):
+        d.rectangle([x + 4, wy, x + w * 0.16 - 4, wy + 4],
+                    fill=(220, 232, 242))
+    d.rectangle([x, y + h * 0.78, x + w, y + h], fill=(148, 154, 162))
+    fy = y + h * 0.52
+    d.rounded_rectangle([x + w * 0.22, fy, x + w * 0.80, fy + h * 0.20],
+                        radius=10, fill=(248, 249, 251),
+                        outline=(120, 128, 140))
+    d.polygon([(x + w * 0.80, fy + 2), (x + w * 0.90, fy + h * 0.10),
+               (x + w * 0.80, fy + h * 0.20 - 2)], fill=(248, 249, 251))
+    d.polygon([(x + w * 0.24, fy), (x + w * 0.30, fy - h * 0.26),
+               (x + w * 0.38, fy - h * 0.24), (x + w * 0.36, fy)],
+              fill=(211, 38, 61))
+    d.polygon([(x + w * 0.48, fy + h * 0.14), (x + w * 0.62, fy + h * 0.30),
+               (x + w * 0.54, fy + h * 0.30), (x + w * 0.44, fy + h * 0.16)],
+              fill=(200, 208, 218))
+    d.rectangle([x + w * 0.50, fy + h * 0.20, x + w * 0.56, fy + h * 0.28],
+                fill=(90, 98, 110))
+    for i in range(9):
+        wx = x + w * (0.42 + i * 0.04)
+        d.ellipse([wx, fy + h * 0.06, wx + 4, fy + h * 0.06 + 4],
+                  fill=(46, 111, 183))
+    for wx in (x + w * 0.34, x + w * 0.68):
+        d.ellipse([wx, fy + h * 0.20, wx + 8, fy + h * 0.20 + 8],
+                  fill=(30, 32, 38))
+    for cxp in (x + w * 0.18, x + w * 0.86):
+        d.polygon([(cxp, y + h * 0.92), (cxp + 5, y + h * 0.78),
+                   (cxp + 10, y + h * 0.92)], fill=(255, 120, 30))
+    bx = x + w * 0.55
+    d.rectangle([bx, y + h * 0.84, bx + w * 0.16, y + h * 0.88],
+                fill=(211, 38, 61))
+    for pxp in (bx + 2, bx + w * 0.16 - 4):
+        d.rectangle([pxp, y + h * 0.84, pxp + 3, y + h * 0.94],
+                    fill=(70, 76, 88))
+
+
+def scene_bitcoin(d, x, y, w, h):
+    # Crash chart: a plunging red line over a grid, and a coin.
+    _sky(d, x, y, w, h, (26, 20, 14), (56, 38, 18))
+    for i in range(1, 4):
+        gy = y + h * i / 4
+        d.line([(x, gy), (x + w, gy)], fill=(90, 70, 40), width=1)
+    pts = [(x + w * 0.06, y + h * 0.18), (x + w * 0.30, y + h * 0.30),
+           (x + w * 0.48, y + h * 0.26), (x + w * 0.70, y + h * 0.58),
+           (x + w * 0.90, y + h * 0.80)]
+    d.line(pts, fill=(255, 84, 60), width=3)
+    ex, ey = pts[-1]
+    d.polygon([(ex, ey), (ex - 12, ey - 2), (ex - 4, ey - 11)],
+              fill=(255, 84, 60))
+    cx, cy = x + w * 0.20, y + h * 0.62
+    d.ellipse([cx - 13, cy - 13, cx + 13, cy + 13], fill=(247, 147, 26),
+              outline=(180, 100, 10), width=2)
+    d.text((cx - 5, cy - 9), "B", font=font(16, bold=True), fill=(90, 50, 0))
+
+
 SCENES = {
     "city_drones": scene_city_drones,
     "heat": scene_heat,
@@ -422,6 +612,12 @@ SCENES = {
     "flag": scene_flag,
     "globe": scene_globe,
     "medical": scene_medical,
+    "execution": scene_execution,
+    "doha": scene_doha,
+    "power": scene_power,
+    "mine": scene_mine,
+    "plane": scene_plane,
+    "bitcoin": scene_bitcoin,
 }
 
 
@@ -443,11 +639,11 @@ GUT = 8
 COL_W = (W - 2 * MARGIN - 2 * GUT) // 3  # 330
 
 MAST_H = 78
-KPI_H = 64
-HERO_H = 166
-CARD_H = 100
+KPI_H = 66
+HERO_H = 154
+CARD_H = 92
 TIME_H = 28
-CHECK_H = 60
+CHECK_H = 58
 FOOT_H = 44
 
 
@@ -483,23 +679,26 @@ def draw_kpis(d, y):
         if i:
             d.line([(cx - 4, y + 8), (cx - 4, y + KPI_H - 8)],
                    fill=CARD_LINE, width=1)
-        num_f = font(26, bold=True)
-        while text_w(d, kpi["num"], num_f) > cell_w - 12 and num_f.size > 16:
+        num_f = font(40, bold=True)
+        while text_w(d, kpi["num"], num_f) > cell_w - 30 and num_f.size > 30:
             num_f = font(num_f.size - 2, bold=True)
-        d.text((cx, y + 15), kpi["num"], font=num_f, fill=NAVY)
+        d.text((cx, y + 13), kpi["num"], font=num_f, fill=NAVY)
+        # superscript link to the numbered story this figure comes from
+        d.text((cx + text_w(d, kpi["num"], num_f) + 2, y + 13),
+               str(kpi["story"]), font=font(14, bold=True), fill=RED)
         lab = fit_lines(d, kpi["label"], font(9), cell_w - 10, 1)
-        d.text((cx, y + 45), lab[0], font=font(9), fill=MUTED)
+        d.text((cx, y + 53), lab[0], font=font(9), fill=MUTED)
 
 
 def draw_hero(d, hero, num, x, y):
     d.rectangle([x, y, x + COL_W, y + HERO_H], fill=PAPER,
                 outline=CARD_LINE, width=1)
-    draw_scene(d, hero["scene"], x + 1, y + 1, COL_W - 2, 96,
+    draw_scene(d, hero["scene"], x + 1, y + 1, COL_W - 2, 84,
                figure=hero.get("figure"))
     d.rectangle([x + 1, y + 1, x + 25, y + 19], fill=NAVY)
     d.text((x + 8, y + 3), str(num), font=font(11, bold=True),
            fill=(255, 255, 255))
-    ty = y + 99
+    ty = y + 87
     head = fit_lines(d, hero["headline"], font(20, bold=True), COL_W - 12, 1)
     d.text((x + 6, ty), head[0], font=font(20, bold=True), fill=INK)
     ty += 24
@@ -517,13 +716,13 @@ def draw_hero(d, hero, num, x, y):
 def draw_card(d, card, num, x, y):
     d.rectangle([x, y, x + COL_W, y + CARD_H], fill=PAPER,
                 outline=CARD_LINE, width=1)
-    draw_scene(d, card["scene"], x + 1, y + 1, COL_W - 2, 52,
+    draw_scene(d, card["scene"], x + 1, y + 1, COL_W - 2, 46,
                figure=card.get("figure"))
     # number chip over the scene's top-left corner
     d.rectangle([x + 1, y + 1, x + 25, y + 19], fill=NAVY)
     d.text((x + 8, y + 3), str(num), font=font(11, bold=True),
            fill=(255, 255, 255))
-    ty = y + 55
+    ty = y + 49
     head = fit_lines(d, card["headline"], font(15, bold=True), COL_W - 12, 1)
     d.text((x + 6, ty), head[0], font=font(15, bold=True), fill=INK)
     ty += 17
@@ -548,7 +747,7 @@ def draw_also(d, y, n_items):
         col = i // rows
         row = i % rows
         x = MARGIN + col * (col_w + GUT)
-        iy = y + 20 + row * 13
+        iy = y + 19 + row * 12
         num = f"{i + 1:2d}."
         d.text((x, iy), num, font=font(11, bold=True), fill=NAVY)
         txt = f"{item['text']} ({item['source']})"
@@ -578,39 +777,158 @@ def draw_map(d, y, map_h):
     mx, my, mw, mh = MARGIN, y + 18, W - 2 * MARGIN, map_h - 22
     d.rectangle([mx, my, mx + mw, my + mh], fill=LIGHT_BLUE,
                 outline=CARD_LINE, width=1)
-    # coarse continent blobs (schematic, not to scale). Drawn wide enough
-    # that every numbered pin's centre falls on land: the east coast of
-    # North America, northern South America and Sydney's coast were outside
-    # the first version's blobs.
-    blobs = [
-        # North America
-        [(0.03, 0.12), (0.10, 0.06), (0.20, 0.05), (0.30, 0.08),
-         (0.34, 0.16), (0.33, 0.28), (0.28, 0.34), (0.24, 0.42),
-         (0.16, 0.46), (0.08, 0.42), (0.03, 0.30)],
-        # South America
-        [(0.27, 0.44), (0.33, 0.42), (0.38, 0.47), (0.40, 0.60),
-         (0.36, 0.75), (0.30, 0.88), (0.26, 0.80), (0.24, 0.62)],
-        # Europe
-        [(0.44, 0.08), (0.52, 0.05), (0.55, 0.22), (0.48, 0.30),
-         (0.43, 0.20)],
-        # Africa
-        [(0.43, 0.38), (0.55, 0.34), (0.58, 0.55), (0.52, 0.82),
-         (0.44, 0.62)],
-        # Asia
-        [(0.55, 0.06), (0.78, 0.04), (0.92, 0.18), (0.88, 0.42),
-         (0.72, 0.48), (0.58, 0.30)],
-        # Oceania
-        [(0.81, 0.68), (0.93, 0.66), (0.95, 0.80), (0.84, 0.84),
-         (0.80, 0.76)],
+    # True-shaped continents, drawn in (lon, lat) and projected with the
+    # fitted projection below — full 360° of longitude, latitude cropped
+    # to 85°N..62°S (the inhabited world) and stretched over the strip,
+    # the standard treatment for a wide, short map box. The pins use the
+    # same projection, so every pin's centre falls on the landmass it
+    # names. Simplified silhouettes:
+    # Hudson Bay notch, Florida and Mexico tapers, Brazil's bulge,
+    # Scandinavia, Iberia, Arabia with a shallow Gulf dip, India's
+    # triangle, the SE-Asia peninsula, the Horn of Africa, Australia's
+    # south-eastern bulge.
+    land = [
+        # North America: Atlantic side up, Arctic east, Pacific down,
+        # Mexico and Central America back to the start.
+        [(-168, 65.5), (-161, 70), (-148, 70.5), (-135, 69),
+         (-125, 70.5), (-115, 68.5), (-105, 68), (-95, 66),
+         (-90, 63), (-86, 59), (-82, 55), (-79, 51.5),
+         (-79, 55), (-77, 60), (-78, 63), (-72, 62),
+         (-65, 60), (-60, 52), (-65, 45), (-68, 44),
+         (-70, 42), (-74, 39.5), (-75.5, 37), (-76, 34),
+         (-79, 32), (-81, 31), (-80, 28), (-81, 25.5),
+         (-82.5, 24), (-84, 28), (-85.5, 29.5), (-89, 29.5),
+         (-94, 29.5), (-97, 27.5), (-97.5, 24), (-97, 20),
+         (-94, 18.5), (-90.5, 21.5), (-87.5, 21.3), (-88, 17),
+         (-84, 14), (-83, 9.5), (-79, 9), (-82, 9),
+         (-84, 11.5), (-86, 12.5), (-90, 14), (-92, 14.5),
+         (-95, 16), (-97, 16.5), (-101, 18), (-104, 20),
+         (-105, 23), (-108, 24.5), (-110, 24), (-113, 28),
+         (-115, 30), (-117, 32.5), (-120, 34.5), (-122.8, 37.3),
+         (-124, 40), (-124, 46), (-127, 50), (-131, 55),
+         (-135, 58), (-145, 60), (-152, 58.5), (-158, 56),
+         (-162, 59), (-166, 60)],
+        # South America: Caribbean coast east, Brazil bulge, long taper
+        # to Tierra del Fuego, Pacific coast back up.
+        [(-79, 9), (-75, 10.5), (-72, 12), (-64, 10.5),
+         (-60, 8.5), (-52, 5.5), (-50, 0), (-44, -2.5),
+         (-35, -7.5), (-38.5, -13), (-39.5, -17.5), (-41, -22.5),
+         (-48, -26), (-48.5, -28.5), (-52, -33), (-57.5, -38),
+         (-62, -39), (-62.5, -41), (-65, -45), (-67.5, -49),
+         (-68.5, -52), (-68.5, -54.5), (-71, -54), (-73.5, -50),
+         (-74, -44), (-73.5, -37), (-72.5, -30), (-70, -23),
+         (-70, -18.5), (-75, -15), (-77, -12), (-79, -8),
+         (-81, -4.5), (-81, 0.5), (-80, 3.5), (-77, 4),
+         (-77.5, 7)],
+        # Eurasia: one landmass — Iberia up the Atlantic side, Arctic
+        # east, Pacific down, then west along the southern coasts
+        # (Korea stub, SE Asia, India, Arabia, Levant) back to Iberia.
+        [(-9, 37), (-9, 43), (-2, 49), (0, 51),
+         (5, 53), (8, 55), (8, 57), (11, 59),
+         (14, 66), (18, 69), (30, 70), (45, 68),
+         (60, 69), (75, 72), (90, 75), (105, 77),
+         (120, 73), (135, 71), (150, 70), (165, 66),
+         (178, 65), (170, 60), (158, 52), (150, 50),
+         (142, 48), (141, 42), (139, 38), (135, 34),
+         (129, 33), (126, 35), (127, 38.5), (124, 39),
+         (122, 37), (120, 32), (121, 28), (118, 25),
+         (114, 22), (108, 17), (109, 13), (106, 8.5),
+         (104, 5), (101, 2), (99, 7), (98, 10),
+         (95, 16), (92, 15), (89, 22), (87, 21),
+         (84, 19), (80, 15), (79, 12), (77, 8),
+         (74, 13), (72, 21), (70, 22), (66, 25),
+         (61, 25), (57, 26.8), (53, 26.3), (50, 28.5),
+         (53, 26.8), (56.3, 26.2), (59.5, 22.5), (57.5, 19),
+         (55, 17), (52, 15), (48, 14), (45, 12.5),
+         (43.5, 11.8), (42, 15), (39, 20), (37, 24),
+         (34.5, 28), (35.5, 31), (36, 36.5), (33, 36),
+         (30, 36.3), (27, 36.8), (23, 36.5), (21, 38),
+         (19, 40), (19, 42), (15, 44), (13.5, 45.5),
+         (12, 44), (10, 44), (7.5, 43.7), (3, 42.5),
+         (0, 40), (-1, 37.5), (-2.5, 36.7), (-6, 36)],
+        # United Kingdom island (pin 10, London).
+        [(-5.2, 50.2), (-3.5, 53.3), (-4.8, 55.3), (-3, 58.6),
+         (-1, 57.5), (0.5, 54), (1.4, 52.8), (1.3, 51.2),
+         (0, 50.7), (-2, 50.6), (-4, 50.2)],
+        # Italy's boot.
+        [(8, 44), (11, 44), (13.5, 45.5), (16, 45),
+         (18.5, 40.5), (16.5, 38), (15.8, 40), (14, 41.5),
+         (12, 42.5), (10, 43.5)],
+        # Japan arc.
+        [(130, 31), (132, 33), (135, 34), (138, 35),
+         (140, 37), (141, 40), (141.5, 43), (144, 44),
+         (145, 43.5), (143, 42), (141, 39), (139, 36),
+         (136, 34), (133, 33.5), (131, 32)],
+        # Africa: Maghreb east, Senegal bulge (pin 9, Gambia), Gulf of
+        # Guinea, Cape, then up the east coast to the Horn.
+        [(-6, 35), (-2, 35.2), (0, 36), (5, 37),
+         (10, 37), (10, 34), (15, 32.3), (22, 33),
+         (30, 31.3), (32, 31), (33, 27.5), (35, 24),
+         (37, 22), (38.5, 20), (40, 15), (43, 11.8),
+         (44, 11), (48, 11.2), (51.2, 10.5), (51, 12),
+         (46, 5), (41, -1), (40, -6), (40, -11),
+         (39, -15), (36, -17), (35.5, -20), (33, -26),
+         (31, -29), (27, -33), (20, -34.8), (19, -33.5),
+         (17.5, -32), (16, -28.5), (14.5, -22), (13, -17.5),
+         (13, -12), (12, -6), (9.5, -1), (9, 4),
+         (4, 6.2), (-3, 5), (-7.5, 4.5), (-13, 8),
+         (-16.8, 11), (-17.6, 15), (-17, 19), (-16, 23.5),
+         (-14.5, 26), (-11, 28.5), (-9.5, 31)],
+        # Madagascar.
+        [(43.5, -16.5), (46, -15), (49.5, -14.5), (50, -17),
+         (48, -21), (46.5, -24.5), (45, -25.3), (43.8, -22),
+         (43.3, -18.5)],
+        # Indonesia: Sumatra, Borneo, Java, Sulawesi, Papua.
+        [(95.5, 5.5), (98, 3), (101, 0), (104, -3),
+         (105.8, -5.5), (104, -5), (100, -1), (96, 3)],
+        [(109.5, 1.5), (110.5, 3), (113, 4.5), (116.5, 6.5),
+         (118.5, 2), (117.5, -1.5), (116, -3.5), (112.5, -3),
+         (110, -1)],
+        [(105.5, -6), (110, -6.8), (114, -7.5), (114.5, -8.7),
+         (108, -7.7), (105.8, -6.9)],
+        [(119, 0.5), (120.5, 1.2), (120, -0.5), (119.5, -1.5)],
+        [(130.5, -1), (134, -2), (138, -2.5), (141, -3),
+         (145, -5), (147, -8), (146.5, -9.5), (142, -8),
+         (137, -4.5), (132, -3.5)],
+        # Australia: down the west coast, across the Bight, SE bulge
+        # (pin 3, Sydney), up the east coast to Cape York.
+        [(114, -22), (113, -26), (115, -31.5), (117.5, -35),
+         (124, -33), (129, -31.7), (132, -32), (134, -33),
+         (135.5, -34.8), (137, -35), (138, -35.5), (139.5, -37),
+         (141, -38.3), (144, -38.2), (145.5, -38.3), (147, -38.8),
+         (149.5, -37.3), (150, -37), (151.9, -33.2), (153, -30.5),
+         (153.2, -27), (151.5, -24), (149.5, -20.5), (146.5, -19),
+         (145.5, -16.5), (145.8, -14.5), (143.5, -12.5), (142.3, -10.8),
+         (141.8, -13), (141.5, -17), (140.8, -17.7), (139, -17.5),
+         (136.5, -15.5), (136, -14.8), (135.3, -12.2), (132.5, -11.3),
+         (130, -12.5), (129, -14.8), (126.5, -14), (125, -16.5),
+         (122, -17), (120, -19.8), (118, -20.3), (116, -20.7)],
+        # New Zealand: two small islands.
+        [(172.5, -34.5), (175.5, -37), (176.5, -39), (174.5, -41.3),
+         (173, -39.5), (171.5, -36.5)],
+        [(168, -46), (170, -44), (172.5, -42.5), (171, -43.5),
+         (169, -45.5)],
     ]
-    for blob in blobs:
-        pts = [(mx + fx * mw, my + fy * mh) for fx, fy in blob]
+    lat_top, lat_bot = 85, -62
+
+    def proj(lon, lat):
+        return (mx + (lon + 180) / 360 * mw,
+                my + (lat_top - lat) / (lat_top - lat_bot) * mh)
+
+    for shape in land:
+        pts = [proj(lon, lat) for lon, lat in shape]
         d.polygon(pts, fill=(176, 196, 214))
-    # pins: (lon -180..180, lat 90..-90) -> map coords
+    # pins: same fitted projection as the landmasses. Three markers
+    # sit a few pixels off their true point so no two pins overlap:
+    # pin 4 (Ukraine power cuts) is nudged off pin 1 (Kyiv), and pins
+    # 7 (Washington) and 11 (New York) are nudged apart — all three
+    # stay on their landmass. Radius 6 keeps close pairs separate.
+    nudges = {4: (3, 2), 7: (-3, 1), 11: (3, -1)}
     for pin in stories.PINS:
-        px = mx + (pin["lon"] + 180) / 360 * mw
-        py = my + (90 - pin["lat"]) / 180 * mh
-        d.ellipse([px - 7, py - 7, px + 7, py + 7], fill=RED,
+        px, py = proj(pin["lon"], pin["lat"])
+        dx, dy = nudges.get(pin["n"], (0, 0))
+        px, py = px + dx, py + dy
+        d.ellipse([px - 6, py - 6, px + 6, py + 6], fill=RED,
                   outline=(255, 255, 255), width=1)
         label = str(pin["n"])
         fnt = font(8, bold=True)
@@ -626,7 +944,7 @@ def draw_datecheck(d, y):
     lines = list(stories.DATECHECK)
     if len(lines) > 3:
         raise ValueError(f"date-check has {len(lines)} lines (max 3)")
-    ly = y + 19
+    ly = y + 18
     for line in lines:
         fitted = fit_lines(d, line, font(10), W - 2 * MARGIN, 1)
         d.text((MARGIN, ly), fitted[0], font=font(10), fill=(60, 45, 0))
@@ -651,7 +969,7 @@ def build():
     rows = (len(stories.CARDS) + 2) // 3
     cards_h = rows * CARD_H
     also_rows = (len(stories.ALSO) + 1) // 2
-    also_h = 24 + also_rows * 13
+    also_h = 22 + also_rows * 12
     map_h = (H - (MAST_H + KPI_H + HERO_H + cards_h + also_h + TIME_H
                   + CHECK_H + FOOT_H))
     if map_h < 48:
