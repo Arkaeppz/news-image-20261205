@@ -7,16 +7,21 @@ Writes entry.png (1024x1024, under 1 MiB) next to this file and prints the
 counts the masthead states, computed from the same story data, so the
 masthead can never disagree with the lists.
 
-Design (from the measured top-10 profile of the 20261204 board):
-dark navy masthead, a six-figure BY THE NUMBERS ribbon ABOVE the heroes,
-a hero triptych with tall drawn scenes, a 3x4 grid of cards each with a
-drawn scene band and a KPI figure, a numbered ALSO list with a named
-source on every item, a one-line real-UTC timeline, a pin map, a
-date-check box with named, day-tagged exclusions, and a region tally in
-the footer. Cards are ordered by consequence and the layout says so.
-Every headline, fact line and timeline entry is measured in the fonts
-actually loaded here (DejaVu Sans; the timeline in DejaVu Sans Bold) and
-the script fails loudly if anything overflows its box.
+Design (v4, from the fresh top-10 dissection of this board):
+dark navy masthead with a serif title and a red sub-headline naming
+the hero stories, a one-line real-UTC timeline directly under the
+masthead, a six-figure BY THE NUMBERS ribbon whose superscript links
+run 1-6 in story order, a hero triptych with tall drawn scenes,
+3-line briefs and a boxed WHY IT MATTERS on the heroes only, a 3x4
+grid of cards each with a REGION · TOPIC kicker, a serif sentence-
+case headline, a 2-line brief and 2-3 named sources, a numbered ALSO
+list with a named source on every item, a saturated pin map, a
+date-check box with named, day-tagged exclusions, and a region tally
+in the footer. Cards are ordered by consequence and the layout says
+so. Every headline, brief and timeline entry is measured in the
+fonts actually loaded here (DejaVu Sans / Serif; the timeline in
+DejaVu Sans Bold) and the script fails loudly if anything overflows
+its box.
 """
 
 import sys
@@ -46,6 +51,11 @@ PURPLE = (106, 76, 147)
 AMBER_BG = (255, 243, 205)
 LIGHT_BLUE = (219, 233, 247)
 LIGHT_GREY = (240, 243, 246)
+CORAL = (255, 158, 128)
+WHY_BG = (253, 241, 236)
+MAP_BG = (206, 226, 242)
+LAND = (196, 172, 108)
+LAND_LINE = (146, 124, 74)
 
 BADGE_FILL = {
     "CONFIRMED": (27, 122, 61),
@@ -58,14 +68,20 @@ BADGE_FILL = {
 FONT_DIR = "/usr/share/fonts/truetype/dejavu"
 SANS = str(Path(FONT_DIR) / "DejaVuSans.ttf")
 SANSB = str(Path(FONT_DIR) / "DejaVuSans-Bold.ttf")
+SERIF = str(Path(FONT_DIR) / "DejaVuSerif.ttf")
+SERIFB = str(Path(FONT_DIR) / "DejaVuSerif-Bold.ttf")
 
 _font_cache = {}
 
 
-def font(size, bold=False):
-    key = (size, bold)
+def font(size, bold=False, serif=False):
+    key = (size, bold, serif)
     if key not in _font_cache:
-        _font_cache[key] = ImageFont.truetype(SANSB if bold else SANS, size)
+        if serif:
+            path = SERIFB if bold else SERIF
+        else:
+            path = SANSB if bold else SANS
+        _font_cache[key] = ImageFont.truetype(path, size)
     return _font_cache[key]
 
 
@@ -649,7 +665,7 @@ def scene_marbles(d, x, y, w, h):
 def scene_intercept(d, x, y, w, h):
     # Night over Riyadh: skyline silhouette, a ballistic arc coming in,
     # an interceptor rising to meet it, and the burst where they met.
-    _sky(d, x, y, w, h, (10, 16, 38), (38, 54, 96))
+    _sky(d, x, y, w, h, (20, 32, 60), (52, 74, 114))
     for sx, sy in [(0.08, 0.14), (0.30, 0.08), (0.55, 0.18), (0.86, 0.10),
                    (0.68, 0.06), (0.18, 0.30)]:
         d.ellipse([x + w * sx - 1, y + h * sy - 1, x + w * sx + 1,
@@ -687,7 +703,7 @@ def scene_intercept(d, x, y, w, h):
 def scene_tunnel(d, x, y, w, h):
     # Inside the Jikeng Tunnel: the arched bore, a semi-trailer alight,
     # smoke banked against the crown, a bus stopped behind it.
-    _sky(d, x, y, w, h, (52, 56, 64), (30, 32, 38))
+    _sky(d, x, y, w, h, (74, 78, 86), (44, 46, 54))
     # tunnel arch: lighter bore cut into the rock face
     d.pieslice([x + w * 0.06, y + h * 0.02, x + w * 0.94, y + h * 1.10],
                180, 360, fill=(96, 102, 112))
@@ -719,7 +735,7 @@ def scene_tunnel(d, x, y, w, h):
                         fill=(52, 96, 150))
     for i in range(4):
         wx = bx + 5 + i * (w * 0.05)
-        d.rectangle([wx, by + 4, wx + w * 0.035, by + h * 0.08],
+        d.rectangle([wx, by + 3, wx + w * 0.035, by + max(5, h * 0.08)],
                     fill=(210, 228, 240))
     for wx in (bx + w * 0.03, bx + w * 0.18):
         d.ellipse([wx, by + h * 0.15, wx + 8, by + h * 0.15 + 8],
@@ -728,6 +744,52 @@ def scene_tunnel(d, x, y, w, h):
               fill=(255, 176, 66))
     d.ellipse([bx + w * 0.24 - 6, by + h * 0.10, bx + w * 0.24 - 2,
                by + h * 0.10 + 4], fill=(255, 176, 66))
+
+
+def scene_barrage(d, x, y, w, h):
+    # The overnight barrage on Kyiv, drawn at dawn: a warm horizon
+    # under a deep-blue sky, the skyline in silhouette with lit
+    # windows, two incoming streaks ending in bright bursts, one
+    # interceptor trail rising, and the Kaniv dam across the river
+    # band at the bottom. The dawn edge and the bursts keep the band
+    # lit — this is a hero scene, not a night mosaic tile.
+    import math
+    _sky(d, x, y, w, h, (26, 44, 84), (232, 138, 76))
+    for sx, sy in [(0.10, 0.12), (0.34, 0.07), (0.58, 0.14), (0.84, 0.09)]:
+        d.ellipse([x + w * sx - 1, y + h * sy - 1, x + w * sx + 1,
+                   y + h * sy + 1], fill=(225, 232, 242))
+    _buildings(d, x, y + int(h * 0.06), w, int(h * 0.72),
+               fill=(18, 24, 42), lit=(255, 196, 92))
+    # river band + the dam wall across it
+    d.rectangle([x, y + h * 0.80, x + w, y + h], fill=(44, 66, 98))
+    d.rectangle([x + w * 0.30, y + h * 0.76, x + w * 0.78, y + h * 0.84],
+                fill=(150, 158, 168))
+    d.line([(x + w * 0.30, y + h * 0.76), (x + w * 0.78, y + h * 0.76)],
+           fill=(210, 216, 224), width=2)
+    # two incoming streaks, dashed, each ending in a burst
+    bursts = []
+    for (fx, fy, tx, ty) in [(0.04, 0.05, 0.34, 0.34),
+                             (0.52, 0.02, 0.70, 0.28)]:
+        pts = []
+        for t in range(25):
+            u = t / 24
+            px = x + w * (fx + (tx - fx) * u)
+            py = y + h * (fy + (ty - fy) * u
+                          - 0.10 * math.sin(math.pi * u))
+            pts.append((px, py))
+        for i in range(0, len(pts) - 1, 2):
+            d.line([pts[i], pts[i + 1]], fill=(255, 150, 95), width=3)
+        bursts.append((x + w * tx, y + h * ty))
+    # interceptor trail rising from the skyline to the first burst
+    bx, by = bursts[0]
+    d.line([(x + w * 0.86, y + h * 0.78), (bx + 6, by + 6)],
+           fill=(165, 212, 255), width=2)
+    for ex, ey in bursts:
+        for dx, dy in [(0, -11), (8, -8), (11, 0), (8, 8), (0, 11),
+                       (-8, 8), (-11, 0), (-8, -8)]:
+            d.line([(ex, ey), (ex + dx, ey + dy)], fill=(255, 200, 70),
+                   width=3)
+        d.ellipse([ex - 5, ey - 5, ex + 5, ey + 5], fill=(255, 236, 160))
 
 
 SCENES = {
@@ -753,18 +815,21 @@ SCENES = {
     "marbles": scene_marbles,
     "intercept": scene_intercept,
     "tunnel": scene_tunnel,
+    "barrage": scene_barrage,
 }
 
 
 def draw_scene(d, kind, x, y, w, h, figure=None):
     SCENES[kind](d, x, y, w, h)
     if figure:
-        fnt = font(22, bold=True)
+        fsize = 22 if h >= 60 else 13
+        fnt = font(fsize, bold=True)
         tw = text_w(d, figure, fnt)
-        pad = 6
-        d.rectangle([x + w - tw - pad * 2 - 4, y + h - 30,
-                     x + w - 4, y + h - 4], fill=(10, 30, 60))
-        d.text((x + w - tw - pad - 4, y + h - 28), figure, font=fnt,
+        pad = 5
+        bh = fsize + 8
+        d.rectangle([x + w - tw - pad * 2 - 3, y + h - bh - 3,
+                     x + w - 3, y + h - 3], fill=(10, 30, 60))
+        d.text((x + w - tw - pad - 3, y + h - bh - 1), figure, font=fnt,
                fill=(255, 255, 255))
 
 
@@ -773,108 +838,170 @@ MARGIN = 10
 GUT = 8
 COL_W = (W - 2 * MARGIN - 2 * GUT) // 3  # 330
 
-MAST_H = 78
-KPI_H = 66
-HERO_H = 194
-CARD_H = 98
-TIME_H = 28
-ZONE_H = 104
-FOOT_H = 36
+MAST_H = 84
+TIME_H = 22
+KPI_H = 62
+HERO_H = 214
+CARD_H = 94
+ALSO_HDR = 19
+ALSO_PITCH = 11
+ZONE_H = 122
+FOOT_H = 26
 
 
 def draw_masthead(d, counts):
     d.rectangle([0, 0, W, MAST_H], fill=NAVY)
     d.rectangle([0, MAST_H - 4, W, MAST_H], fill=GOLD)
-    d.text((MARGIN, 8), "THE WORLD IN ONE DAY",
-           font=font(13, bold=True), fill=GOLD)
-    d.text((MARGIN, 26), "SATURDAY 5 DECEMBER 2026",
-           font=font(36, bold=True), fill=(255, 255, 255))
+    d.text((MARGIN, 6), "THE WORLD IN ONE DAY",
+           font=font(11, bold=True), fill=GOLD)
+    d.text((MARGIN, 20), "SATURDAY 5 DECEMBER 2026",
+           font=font(33, bold=True, serif=True), fill=(255, 255, 255))
+    sub = ("Gambia votes by marble · Ukraine counts 12 dead in "
+           "overnight barrage · Hostages held at Reko Diq")
+    sub_f = font(12, serif=True)
+    if text_w(d, sub, sub_f) > W - 2 * MARGIN:
+        raise ValueError("masthead sub-headline too wide")
+    d.text((MARGIN, 64), sub, font=sub_f, fill=CORAL)
     right = (f"{counts['stories']} STORIES  ·  {counts['regions']} REGIONS"
              f"  ·  {counts['fields']} FIELDS")
-    d.text((W - MARGIN - text_w(d, right, font(15, bold=True)), 10), right,
+    d.text((W - MARGIN - text_w(d, right, font(15, bold=True)), 8), right,
            font=font(15, bold=True), fill=(255, 255, 255))
     d.text((W - MARGIN - text_w(d, "Cards ordered by consequence",
-                                font(11)), 30),
+                                font(11)), 28),
            "Cards ordered by consequence", font=font(11),
            fill=(180, 195, 215))
-    d.text((W - MARGIN - text_w(d, "All times UTC  ·  All stories 5 Dec",
-                                font(11)), 46),
-           "All times UTC  ·  All stories 5 Dec", font=font(11),
+    d.text((W - MARGIN - text_w(d, "Every story dated 5 December",
+                                font(11)), 44),
+           "Every story dated 5 December", font=font(11),
            fill=(180, 195, 215))
 
 
 def draw_kpis(d, y):
     d.rectangle([0, y, W, y + KPI_H], fill=(255, 255, 255))
     d.line([(0, y + KPI_H - 1), (W, y + KPI_H - 1)], fill=CARD_LINE, width=1)
-    d.text((MARGIN, y + 3), "BY THE NUMBERS", font=font(10, bold=True),
-           fill=MUTED)
+    d.text((MARGIN, y + 2), "SATURDAY IN NUMBERS — story no. in red",
+           font=font(9, bold=True), fill=MUTED)
     cell_w = (W - 2 * MARGIN) / 6
     for i, kpi in enumerate(stories.KPIS):
         cx = MARGIN + i * cell_w
         if i:
             d.line([(cx - 4, y + 8), (cx - 4, y + KPI_H - 8)],
                    fill=CARD_LINE, width=1)
-        num_f = font(40, bold=True)
-        while text_w(d, kpi["num"], num_f) > cell_w - 30 and num_f.size > 30:
+        num_f = font(36, bold=True)
+        while text_w(d, kpi["num"], num_f) > cell_w - 30 and num_f.size > 28:
             num_f = font(num_f.size - 2, bold=True)
-        d.text((cx, y + 13), kpi["num"], font=num_f, fill=NAVY)
+        d.text((cx, y + 11), kpi["num"], font=num_f, fill=NAVY)
         # superscript link to the numbered story this figure comes from
-        d.text((cx + text_w(d, kpi["num"], num_f) + 2, y + 13),
+        d.text((cx + text_w(d, kpi["num"], num_f) + 2, y + 11),
                str(kpi["story"]), font=font(14, bold=True), fill=RED)
         lab = fit_lines(d, kpi["label"], font(9), cell_w - 10, 1)
-        d.text((cx, y + 53), lab[0], font=font(9), fill=MUTED)
+        d.text((cx, y + 50), lab[0], font=font(9), fill=MUTED)
+
+
+def draw_source_chip(d, x, y, source):
+    """Source string on a small navy chip at the scene's bottom-left."""
+    fnt = font(8, bold=True)
+    w = int(text_w(d, source, fnt)) + 10
+    d.rectangle([x, y - 15, x + w, y], fill=NAVY)
+    d.text((x + 5, y - 13), source, font=fnt, fill=(255, 255, 255))
+    return w
+
+
+def draw_kicker(d, item, x, y, badge=None):
+    """REGION · TOPIC kicker line, red bold, with the status badge at
+    its right end. Returns the y below the line."""
+    kick = f"{item['region'].upper()} · {item['field'].upper()}"
+    d.text((x, y), kick, font=font(10, bold=True), fill=RED)
+    if badge:
+        bw = int(text_w(d, f" {badge} ", font(9, bold=True))) + 8
+        draw_badge(d, x + COL_W - 12 - bw, y - 1, badge)
+    return y + 13
+
+
+def draw_why_box(d, why, x, y, w):
+    """Boxed WHY IT MATTERS, exactly 2 lines: the bold red label leads
+    line 1, the text wraps behind it. Returns the y below the box."""
+    box_h = 24
+    d.rectangle([x, y, x + w, y + box_h], fill=WHY_BG)
+    d.rectangle([x, y, x + 3, y + box_h], fill=RED)
+    label = "WHY IT MATTERS "
+    lf = font(9, bold=True)
+    tf = font(10)
+    lw = text_w(d, label, lf)
+    inner = w - 12
+    words = why.split()
+    lines, cur = [], ""
+    cap = inner - lw
+    for word in words:
+        trial = f"{cur} {word}".strip()
+        if text_w(d, trial, tf) <= cap or not cur:
+            cur = trial
+        else:
+            lines.append(cur)
+            cur = word
+            cap = inner
+    if cur:
+        lines.append(cur)
+    if len(lines) > 2:
+        raise ValueError(f"WHY needs {len(lines)} lines (max 2): {why!r}")
+    d.text((x + 8, y + 2), label, font=lf, fill=RED)
+    d.text((x + 8 + lw, y + 1), lines[0], font=tf, fill=INK)
+    if len(lines) > 1:
+        d.text((x + 8, y + 12), lines[1], font=tf, fill=INK)
+    return y + box_h
 
 
 def draw_hero(d, hero, num, x, y):
     d.rectangle([x, y, x + COL_W, y + HERO_H], fill=PAPER,
                 outline=CARD_LINE, width=1)
-    draw_scene(d, hero["scene"], x + 1, y + 1, COL_W - 2, 110,
+    draw_scene(d, hero["scene"], x + 1, y + 1, COL_W - 2, 96,
                figure=hero.get("figure"))
+    draw_source_chip(d, x + 5, y + 95, hero["source"])
     d.rectangle([x + 1, y + 1, x + 25, y + 19], fill=NAVY)
     d.text((x + 8, y + 3), str(num), font=font(11, bold=True),
            fill=(255, 255, 255))
-    ty = y + 114
-    head = fit_lines(d, hero["headline"], font(20, bold=True), COL_W - 12, 1)
-    d.text((x + 6, ty), head[0], font=font(20, bold=True), fill=INK)
-    ty += 24
-    sub = fit_lines(d, hero["sub"], font(12), COL_W - 12, 2)
-    for line in sub:
-        d.text((x + 6, ty), line, font=font(12), fill=INK)
-        ty += 15
-    why = fit_lines(d, "WHY: " + hero["why"], font(11), COL_W - 12, 1)
-    d.text((x + 6, ty), why[0], font=font(11), fill=(90, 60, 0))
-    ty += 14
-    d.text((x + 6, ty), hero["source"], font=font(9), fill=MUTED)
-    bw = int(text_w(d, f" {hero['badge']} ", font(9, bold=True))) + 8
-    draw_badge(d, x + COL_W - bw - 6, ty - 1, hero["badge"])
+    ty = draw_kicker(d, hero, x + 6, y + 100, badge=hero["badge"])
+    head = fit_lines(d, hero["headline"], font(16, bold=True, serif=True),
+                     COL_W - 12, 2)
+    for line in head:
+        d.text((x + 6, ty), line, font=font(16, bold=True, serif=True),
+               fill=INK)
+        ty += 17
+    ty += 2
+    brief = fit_lines(d, hero["brief"], font(11), COL_W - 12, 3)
+    for line in brief:
+        d.text((x + 6, ty), line, font=font(11), fill=INK)
+        ty += 12
+    draw_why_box(d, hero["why"], x + 6, y + HERO_H - 26, COL_W - 12)
 
 
 def draw_card(d, card, num, x, y):
     d.rectangle([x, y, x + COL_W, y + CARD_H], fill=PAPER,
                 outline=CARD_LINE, width=1)
-    draw_scene(d, card["scene"], x + 1, y + 1, COL_W - 2, 54,
+    draw_scene(d, card["scene"], x + 1, y + 1, COL_W - 2, 34,
                figure=card.get("figure"))
+    draw_source_chip(d, x + 5, y + 33, card["source"])
     # number chip over the scene's top-left corner
     d.rectangle([x + 1, y + 1, x + 25, y + 19], fill=NAVY)
     d.text((x + 8, y + 3), str(num), font=font(11, bold=True),
            fill=(255, 255, 255))
-    ty = y + 57
-    head = fit_lines(d, card["headline"], font(15, bold=True), COL_W - 12, 1)
-    d.text((x + 6, ty), head[0], font=font(15, bold=True), fill=INK)
+    ty = draw_kicker(d, card, x + 6, y + 38, badge=card["badge"])
+    head = fit_lines(d, card["headline"],
+                     font(13, bold=True, serif=True), COL_W - 12, 1)
+    d.text((x + 6, ty), head[0], font=font(13, bold=True, serif=True),
+           fill=INK)
     ty += 17
-    why = fit_lines(d, "WHY: " + card["why"], font(10), COL_W - 12, 1)
-    d.text((x + 6, ty), why[0], font=font(10), fill=(90, 60, 0))
-    ty += 12
-    d.text((x + 6, ty), card["source"], font=font(9), fill=MUTED)
-    bw = int(text_w(d, f" {card['badge']} ", font(9, bold=True))) + 8
-    draw_badge(d, x + COL_W - bw - 6, ty - 1, card["badge"])
+    brief = fit_lines(d, card["brief"], font(10), COL_W - 12, 2)
+    for line in brief:
+        d.text((x + 6, ty), line, font=font(10), fill=INK)
+        ty += 11
 
 
 def draw_also(d, y, n_items):
-    d.text((MARGIN, y + 2), "ALSO ON SATURDAY", font=font(12, bold=True),
+    d.text((MARGIN, y + 1), "ALSO ON SATURDAY", font=font(12, bold=True),
            fill=NAVY)
     d.text((MARGIN + text_w(d, "ALSO ON SATURDAY ", font(12, bold=True)) + 4,
-            y + 2), "— numbered briefs, each with its source",
+            y + 1), "— numbered briefs, each with its source",
            font=font(11), fill=MUTED)
     col_w = (W - 2 * MARGIN - GUT) // 2
     rows = (n_items + 1) // 2
@@ -883,25 +1010,26 @@ def draw_also(d, y, n_items):
         col = i // rows
         row = i % rows
         x = MARGIN + col * (col_w + GUT)
-        iy = y + 18 + row * 12
+        iy = y + ALSO_HDR + row * ALSO_PITCH
         num = f"{i + 1:2d}."
-        d.text((x, iy), num, font=font(11, bold=True), fill=NAVY)
+        d.text((x, iy), num, font=font(10, bold=True), fill=NAVY)
         txt = f"{item['text']} ({item['source']})"
-        lines = fit_lines(d, txt, font(11), col_w - 26, 1)
-        d.text((x + 24, iy), lines[0], font=font(11), fill=INK)
+        lines = fit_lines(d, txt, font(10), col_w - 26, 1)
+        d.text((x + 24, iy), lines[0], font=font(10), fill=INK)
 
 
 def draw_timeline(d, y):
-    # One-line strip; measured in DejaVu Sans Bold, the renderer's font.
-    fnt = font(11, bold=True)
+    # One-line strip directly under the masthead; measured in DejaVu
+    # Sans Bold, the font the renderer actually loads for it.
+    fnt = font(10, bold=True)
     parts = [f"{t['time']} {t['text']}" for t in stories.TIMELINE]
-    line = "5 DEC UTC:  " + " · ".join(parts)
+    line = "THE DAY IN UTC:  " + " · ".join(parts)
     if text_w(d, line, fnt) > W - 2 * MARGIN:
         raise ValueError(
             f"timeline too long at {text_w(d, line, fnt):.0f}px "
             f"(max {W - 2 * MARGIN}): {line!r}")
-    d.rectangle([0, y, W, y + TIME_H], fill=NAVY)
-    d.text((MARGIN, y + 7), line, font=fnt, fill=(255, 255, 255))
+    d.rectangle([0, y, W, y + TIME_H], fill=NAVY2)
+    d.text((MARGIN, y + 5), line, font=fnt, fill=(255, 255, 255))
 
 
 # ------------------------------------------------------------------- map
@@ -915,7 +1043,7 @@ def draw_timeline(d, y):
 # Gulf dip, India's triangle, the SE-Asia peninsula, the Horn of
 # Africa, a Durban bulge on the KZN coast, Australia's south-eastern
 # bulge.
-MAP_W = 336
+MAP_W = 360
 LAT_TOP, LAT_BOT = 85, -62
 
 LAND_SHAPES = [
@@ -1059,8 +1187,8 @@ def map_transform(mx, my, mw, mh):
 # Pin markers sit a few pixels off their true point where two stories
 # share a coastline, so no two pins overlap; every nudged pin stays on
 # its landmass (audited: point-in-polygon + pairwise distance).
-PIN_NUDGES = {2: (0, 6), 4: (3, 6), 5: (-5, -4), 7: (8, -6),
-              8: (3, 3), 11: (6, -1)}
+PIN_NUDGES = {2: (-5, -4), 3: (10, -2), 4: (0, 6), 7: (3, 6),
+              8: (-3, 2), 9: (3, 3), 12: (6, -4)}
 PIN_R = 5
 
 
@@ -1069,12 +1197,12 @@ def draw_bottom(d, y):
     date-check box filling the rest of the width."""
     # --- map block
     mx, my, mw, mh = MARGIN, y, MAP_W, ZONE_H
-    d.rectangle([mx, my, mx + mw, my + mh], fill=LIGHT_BLUE,
+    d.rectangle([mx, my, mx + mw, my + mh], fill=MAP_BG,
                 outline=CARD_LINE, width=1)
     proj = map_transform(mx, my, mw, mh)
     for shape in LAND_SHAPES:
         pts = [proj(lon, lat) for lon, lat in shape]
-        d.polygon(pts, fill=(176, 196, 214))
+        d.polygon(pts, fill=LAND, outline=LAND_LINE)
     d.text((mx + 6, my + 4), "WHERE IT HAPPENED", font=font(11, bold=True),
            fill=NAVY)
     d.text((mx + 6, my + 17), "pins = the numbered stories",
@@ -1095,38 +1223,37 @@ def draw_bottom(d, y):
     d.rectangle([cx, y, cx + cw, y + ZONE_H], fill=AMBER_BG)
     d.rectangle([cx, y, cx + cw, y + ZONE_H], outline=(200, 170, 60),
                 width=1)
-    d.text((cx + 8, y + 6), "DATE-CHECK — NOT 5 DECEMBER",
+    d.text((cx + 8, y + 8), "DATE-CHECK — NOT 5 DECEMBER",
            font=font(11, bold=True), fill=(120, 80, 0))
     lines = list(stories.DATECHECK)
     if len(lines) > 3:
         raise ValueError(f"date-check has {len(lines)} lines (max 3)")
-    ly = y + 26
+    ly = y + 36
     for line in lines:
         fitted = fit_lines(d, line, font(10), cw - 16, 1)
         d.text((cx + 8, ly), fitted[0], font=font(10), fill=(60, 45, 0))
-        ly += 16
+        ly += 22
+    d.text((cx + 8, y + ZONE_H - 16),
+           "Everything else on this page is dated Saturday 5 December.",
+           font=font(9), fill=(120, 80, 0))
 
 
 def draw_footer(d, y, counts):
     tally = "  ·  ".join(
         f"{r} {n}" for r, n in stories.REGION_TALLY.items())
-    d.text((MARGIN, y + 2), tally, font=font(11, bold=True), fill=NAVY)
+    d.text((MARGIN, y + 1), tally, font=font(11, bold=True), fill=NAVY)
     d.text((MARGIN, y + 14),
            "Sources named on every card and brief; figures re-verified "
            "from those sources at build time. Every scene drawn.",
-           font=font(10), fill=MUTED)
-    d.text((MARGIN, y + 25),
-           "Badges: CONFIRMED = verified  ·  REPORTED = reported, not yet "
-           "confirmed  ·  SCHEDULED = due today.",
-           font=font(10), fill=MUTED)
+           font=font(9), fill=MUTED)
 
 
 def build():
     rows = (len(stories.CARDS) + 2) // 3
     cards_h = rows * CARD_H
     also_rows = (len(stories.ALSO) + 1) // 2
-    also_h = 18 + also_rows * 12
-    total = (MAST_H + KPI_H + HERO_H + cards_h + also_h + TIME_H
+    also_h = ALSO_HDR + also_rows * ALSO_PITCH
+    total = (MAST_H + TIME_H + KPI_H + HERO_H + cards_h + also_h
              + ZONE_H + FOOT_H)
     if total != H:
         raise ValueError(f"layout totals {total}px, not {H}: "
@@ -1137,6 +1264,8 @@ def build():
     y = 0
     draw_masthead(d, counts)
     y += MAST_H
+    draw_timeline(d, y)
+    y += TIME_H
     draw_kpis(d, y)
     y += KPI_H
     for i, hero in enumerate(stories.HEROES):
@@ -1153,8 +1282,6 @@ def build():
         y += CARD_H
     draw_also(d, y, len(stories.ALSO))
     y += also_h
-    draw_timeline(d, y)
-    y += TIME_H
     draw_bottom(d, y)
     y += ZONE_H
     draw_footer(d, y, counts)
