@@ -7,21 +7,16 @@ Writes entry.png (1024x1024, under 1 MiB) next to this file and prints the
 counts the masthead states, computed from the same story data, so the
 masthead can never disagree with the lists.
 
-Design (v4, from the fresh top-10 dissection of this board):
-dark navy masthead with a serif title and a red sub-headline naming
-the hero stories, a one-line real-UTC timeline directly under the
-masthead, a six-figure BY THE NUMBERS ribbon whose superscript links
-run 1-6 in story order, a hero triptych with tall drawn scenes,
-3-line briefs and a boxed WHY IT MATTERS on the heroes only, a 3x4
-grid of cards each with a REGION · TOPIC kicker, a serif sentence-
-case headline, a 2-line brief and 2-3 named sources, a numbered ALSO
-list with a named source on every item, a saturated pin map, a
-date-check box with named, day-tagged exclusions, and a region tally
-in the footer. Cards are ordered by consequence and the layout says
-so. Every headline, brief and timeline entry is measured in the
-fonts actually loaded here (DejaVu Sans / Serif; the timeline in
-DejaVu Sans Bold) and the script fails loudly if anything overflows
-its box.
+Design (from the measured top-10 profile of the 20261204 board):
+dark navy masthead, a six-figure BY THE NUMBERS ribbon ABOVE the heroes,
+a hero triptych with tall drawn scenes, a 3x4 grid of cards each with a
+drawn scene band and a KPI figure, a numbered ALSO list with a named
+source on every item, a one-line real-UTC timeline, a pin map, a
+date-check box with named, day-tagged exclusions, and a region tally in
+the footer. Cards are ordered by consequence and the layout says so.
+Every headline, fact line and timeline entry is measured in the fonts
+actually loaded here (DejaVu Sans; the timeline in DejaVu Sans Bold) and
+the script fails loudly if anything overflows its box.
 """
 
 import sys
@@ -51,11 +46,6 @@ PURPLE = (106, 76, 147)
 AMBER_BG = (255, 243, 205)
 LIGHT_BLUE = (219, 233, 247)
 LIGHT_GREY = (240, 243, 246)
-CORAL = (255, 158, 128)
-WHY_BG = (253, 241, 236)
-MAP_BG = (206, 226, 242)
-LAND = (196, 172, 108)
-LAND_LINE = (146, 124, 74)
 
 BADGE_FILL = {
     "CONFIRMED": (27, 122, 61),
@@ -68,20 +58,14 @@ BADGE_FILL = {
 FONT_DIR = "/usr/share/fonts/truetype/dejavu"
 SANS = str(Path(FONT_DIR) / "DejaVuSans.ttf")
 SANSB = str(Path(FONT_DIR) / "DejaVuSans-Bold.ttf")
-SERIF = str(Path(FONT_DIR) / "DejaVuSerif.ttf")
-SERIFB = str(Path(FONT_DIR) / "DejaVuSerif-Bold.ttf")
 
 _font_cache = {}
 
 
-def font(size, bold=False, serif=False):
-    key = (size, bold, serif)
+def font(size, bold=False):
+    key = (size, bold)
     if key not in _font_cache:
-        if serif:
-            path = SERIFB if bold else SERIF
-        else:
-            path = SANSB if bold else SANS
-        _font_cache[key] = ImageFont.truetype(path, size)
+        _font_cache[key] = ImageFont.truetype(SANSB if bold else SANS, size)
     return _font_cache[key]
 
 
@@ -148,17 +132,86 @@ def draw_source(draw, x, y, source, badge=None):
 # an optional big figure to overlay. Simple flat shapes, saturated
 # colour, no text inside the scene except the figure.
 
-def _sky(d, x, y, w, h, top, bottom):
-    for i in range(h):
-        t = i / max(h - 1, 1)
-        r = int(top[0] + (bottom[0] - top[0]) * t)
-        g = int(top[1] + (bottom[1] - top[1]) * t)
-        b = int(top[2] + (bottom[2] - top[2]) * t)
-        d.line([(x, y + i), (x + w, y + i)], fill=(r, g, b))
+def shade(colour, f):
+    """Scale a colour toward light (f > 1) or shadow (f < 1)."""
+    return tuple(max(0, min(255, int(round(c * f)))) for c in colour)
+
+
+def mix_col(a, b, t):
+    """Linear blend between two RGB colours at fraction t."""
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
+def _strip(stops, vertical=True, length=256):
+    """A one-pixel-wide strip lerping through (pos, colour) stops."""
+    strip = Image.new("RGB", (1, length) if vertical else (length, 1))
+    px = strip.load()
+    ordered = sorted(stops)
+    for i in range(length):
+        t = i / max(length - 1, 1)
+        lo, hi = ordered[0], ordered[-1]
+        for j in range(len(ordered) - 1):
+            if ordered[j][0] <= t <= ordered[j + 1][0]:
+                lo, hi = ordered[j], ordered[j + 1]
+                break
+        span = max(hi[0] - lo[0], 1e-6)
+        col = mix_col(lo[1], hi[1], (t - lo[0]) / span)
+        if vertical:
+            px[0, i] = col
+        else:
+            px[i, 0] = col
+    return strip
+
+
+def paint_bg(img, x, y, w, h, top, bottom, h_left=None, h_right=None,
+             h_amt=0.34, mid=None):
+    """Paint a scene backdrop in image space: a vertical gradient strip
+    resized over the band, blended with a horizontal gradient strip so
+    the colour varies along both axes at once."""
+    stops = [(0.0, top), (1.0, bottom)]
+    if mid is not None:
+        stops = [(0.0, top), (0.5, mid), (1.0, bottom)]
+    base = _strip(stops, vertical=True).resize(
+        (int(w), int(h)), Image.BICUBIC)
+    if h_left is not None and h_right is not None:
+        horiz = _strip([(0.0, h_left), (1.0, h_right)],
+                       vertical=False).resize(
+            (int(w), int(h)), Image.BICUBIC)
+        base = Image.blend(base, horiz, h_amt)
+    img.paste(base, (int(x), int(y)))
+
+
+def add_glow(img, cx, cy, radius, colour, peak=110, steps=14):
+    """Radial glow: concentric ellipses on an RGBA overlay whose alpha
+    falls off as (1 - i/steps)**1.6 * peak, composited over the image."""
+    r = int(radius)
+    if r <= 2:
+        return
+    box = (int(cx - r), int(cy - r), int(cx + r), int(cy + r))
+    clip = (max(box[0], 0), max(box[1], 0),
+            min(box[2], img.size[0]), min(box[3], img.size[1]))
+    if clip[2] <= clip[0] or clip[3] <= clip[1]:
+        return
+    layer = Image.new("RGBA", (box[2] - box[0], box[3] - box[1]),
+                      (0, 0, 0, 0))
+    gd = ImageDraw.Draw(layer)
+    for i in range(steps, 0, -1):
+        frac = i / steps
+        alpha = int(peak * (1 - frac) ** 1.6) if False else int(
+            peak * frac ** 1.6)
+        rr = r * frac
+        gd.ellipse([r - rr, r - rr, r + rr, r + rr],
+                   fill=colour + (max(alpha, 6),))
+    region = img.crop(clip).convert("RGBA")
+    piece = layer.crop((clip[0] - box[0], clip[1] - box[1],
+                        clip[2] - box[0], clip[3] - box[1]))
+    img.paste(Image.alpha_composite(region, piece).convert("RGB"), clip[:2])
 
 
 def _sun(d, cx, cy, r, fill=(255, 214, 64)):
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fill)
+    d.ellipse([cx - r * 0.62, cy - r * 0.62, cx + r * 0.62,
+               cy + r * 0.62], fill=shade(fill, 1.18))
     for a in range(0, 360, 30):
         import math
         x1 = cx + int((r + 2) * math.cos(math.radians(a)))
@@ -168,18 +221,25 @@ def _sun(d, cx, cy, r, fill=(255, 214, 64)):
         d.line([(x1, y1), (x2, y2)], fill=fill, width=2)
 
 
-def _buildings(d, x, y, w, h, fill=(30, 42, 66), lit=(255, 214, 64)):
+def _buildings(img, d, x, y, w, h, fill=(30, 42, 66), lit=(255, 214, 64),
+               seed=7):
+    """Skyline with two-tone faces and a varied warm window grid."""
     import random
-    rnd = random.Random(7)
+    rnd = random.Random(seed)
     bx = x
     while bx < x + w - 8:
         bw = rnd.randint(14, 26)
         bh = rnd.randint(int(h * 0.35), int(h * 0.8))
-        d.rectangle([bx, y + h - bh, bx + bw, y + h], fill=fill)
-        for wy in range(y + h - bh + 4, y + h - 4, 8):
-            for wx in range(bx + 3, bx + bw - 3, 7):
-                if rnd.random() < 0.4:
-                    d.rectangle([wx, wy, wx + 3, wy + 4], fill=lit)
+        top_y = y + h - bh
+        d.rectangle([bx, top_y, bx + bw, y + h], fill=shade(fill, 0.78))
+        d.rectangle([bx, top_y, bx + bw * 0.55, y + h],
+                    fill=shade(fill, 1.12))
+        d.rectangle([bx, top_y, bx + bw, top_y + 2], fill=shade(fill, 1.3))
+        for wy in range(int(top_y) + 4, int(y + h) - 4, 8):
+            for wx in range(int(bx) + 3, int(bx + bw) - 3, 7):
+                if rnd.random() < 0.45:
+                    tone = shade(lit, rnd.uniform(0.72, 1.22))
+                    d.rectangle([wx, wy, wx + 3, wy + 4], fill=tone)
         bx += bw + 3
 
 
@@ -187,21 +247,114 @@ def _flame(d, cx, base, s, fill=(255, 120, 30)):
     d.polygon([(cx - s, base), (cx - s * 0.55, base - s * 1.1),
                (cx, base - s * 1.7), (cx + s * 0.5, base - s * 1.0),
                (cx + s, base)], fill=fill)
+    d.polygon([(cx - s * 0.62, base), (cx - s * 0.3, base - s * 0.75),
+               (cx, base - s * 1.05), (cx + s * 0.3, base - s * 0.62),
+               (cx + s * 0.62, base)], fill=shade(fill, 1.22))
     d.polygon([(cx - s * 0.45, base), (cx - s * 0.2, base - s * 0.6),
                (cx, base - s * 0.9), (cx + s * 0.25, base - s * 0.5),
                (cx + s * 0.45, base)], fill=(255, 214, 64))
 
 
-def scene_city_drones(d, x, y, w, h):
-    _sky(d, x, y, w, h, (16, 32, 64), (58, 84, 130))
-    _buildings(d, x, y, w, h)
-    # drones: small crosses with rotor blur
+def star_field(d, x, y, w, h, seed=3, n=42, tint=(235, 240, 250)):
+    import random
+    rnd = random.Random(seed)
+    for _ in range(n):
+        sx = x + rnd.uniform(0.02, 0.98) * w
+        sy = y + rnd.uniform(0.03, 0.6) * h
+        r = rnd.choice((1, 1, 1, 2))
+        tone = shade(tint, rnd.uniform(0.55, 1.0))
+        d.ellipse([sx - r, sy - r, sx + r, sy + r], fill=tone)
+
+
+def smoke_puffs(d, x, y, w, h, spots, base=(150, 154, 160)):
+    """Overlapping translucent-looking puffs: layered grey discs."""
+    for fx, fy, r in spots:
+        cx, cy = x + w * fx, y + h * fy
+        for k, f in ((1.0, 0.62), (0.72, 0.82), (0.45, 1.04)):
+            d.ellipse([cx - r * k, cy - r * 0.55 * k, cx + r * k,
+                       cy + r * 0.55 * k], fill=shade(base, f))
+
+
+def wave_lines(d, x, y, w, h, rows=4, colour=(225, 242, 250), seed=5):
+    import math
+    import random
+    rnd = random.Random(seed)
+    for i in range(rows):
+        wy = y + h * (0.60 + i * 0.10)
+        phase = rnd.uniform(0, 6.28)
+        pts = [(x + px, wy + 2.6 * math.sin(px / 17.0 + phase))
+               for px in range(0, int(w), 7)]
+        d.line(pts, fill=shade(colour, rnd.uniform(0.8, 1.0)), width=2)
+
+
+def rain_streaks(d, x, y, w, h, seed=9, n=46, slant=-5):
+    import random
+    rnd = random.Random(seed)
+    for _ in range(n):
+        rx = x + rnd.uniform(0.02, 0.98) * w
+        ry = y + rnd.uniform(0.30, 0.82) * h
+        ln = rnd.uniform(6, 13)
+        tone = (186 + rnd.randint(0, 40), 208 + rnd.randint(0, 30),
+                232 + rnd.randint(0, 20))
+        d.line([(rx, ry), (rx + slant, ry + ln)], fill=tone, width=2)
+
+
+def crowd_dots(d, x, y, w, h, spots, seed=11):
+    """Heads and shoulders in varied skin and shirt tones."""
+    import random
+    rnd = random.Random(seed)
+    skins = [(238, 205, 168), (198, 152, 108), (150, 104, 66),
+             (110, 74, 44), (224, 178, 138)]
+    shirts = [(172, 44, 62), (34, 74, 138), (44, 128, 74),
+              (226, 172, 44), (238, 238, 240), (120, 70, 150)]
+    for fx, fy, s in spots:
+        cx, cy = x + w * fx, y + h * fy
+        skin = skins[rnd.randrange(len(skins))]
+        shirt = shirts[rnd.randrange(len(shirts))]
+        d.polygon([(cx - s * 1.25, cy + s * 2.6), (cx - s * 0.6, cy + s),
+                   (cx + s * 0.6, cy + s), (cx + s * 1.25, cy + s * 2.6)],
+                  fill=shade(shirt, 0.82))
+        d.polygon([(cx - s * 1.25, cy + s * 2.6), (cx - s * 0.6, cy + s),
+                   (cx, cy + s * 1.1), (cx - s * 0.4, cy + s * 2.6)],
+                  fill=shade(shirt, 1.14))
+        d.ellipse([cx - s, cy - s, cx + s, cy + s], fill=skin)
+        d.arc([cx - s, cy - s, cx + s, cy + s], 180, 330,
+              fill=shade(skin, 0.7), width=2)
+
+
+def marble_swirl(d, cx, cy, r, seed=4):
+    """Concentric offset arcs giving a glass-marble swirl."""
+    import random
+    rnd = random.Random(seed)
+    cols = [(226, 60, 70), (44, 110, 200), (250, 200, 60),
+            (70, 170, 90), (245, 245, 245)]
+    for i in range(4):
+        c = cols[(seed + i) % len(cols)]
+        off = rnd.uniform(-r * 0.3, r * 0.3)
+        d.arc([cx - r + off, cy - r * 0.7, cx + r + off, cy + r * 0.7],
+              200 + i * 30, 520 + i * 30, fill=c, width=2)
+    d.ellipse([cx - r * 0.28, cy - r * 0.42, cx + r * 0.05,
+               cy - r * 0.12], fill=(255, 255, 255))
+
+
+def scene_city_drones(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (13, 26, 56), (66, 96, 142),
+             h_left=(24, 42, 84), h_right=(52, 76, 124), h_amt=0.36,
+             mid=(34, 56, 102))
+    d = ImageDraw.Draw(img)
+    star_field(d, x, y, w, h, seed=31, n=30)
+    _buildings(img, d, x, y, w, h, seed=19)
+    # drones: small crosses with rotor blur and a blinking light
     for cx, cy in [(x + w * 0.2, y + h * 0.25), (x + w * 0.55, y + h * 0.15),
                    (x + w * 0.8, y + h * 0.3)]:
         d.line([(cx - 6, cy), (cx + 6, cy)], fill=(255, 255, 255), width=2)
         d.line([(cx, cy - 6), (cx, cy + 6)], fill=(255, 255, 255), width=2)
         d.ellipse([cx - 2, cy - 2, cx + 2, cy + 2], fill=(255, 214, 64))
-    # one explosion star over the skyline
+        d.ellipse([cx - 1, cy + 4, cx + 1, cy + 6], fill=(255, 90, 80))
+    # one explosion over the skyline: glow, then the star
+    add_glow(img, x + w * 0.68, y + h * 0.55, w * 0.07,
+             (255, 168, 52), peak=116)
+    d = ImageDraw.Draw(img)
     ex, ey = x + w * 0.68, y + h * 0.55
     for dx, dy in [(0, -9), (7, -7), (9, 0), (7, 7), (0, 9), (-7, 7),
                    (-9, 0), (-7, -7)]:
@@ -209,11 +362,29 @@ def scene_city_drones(d, x, y, w, h):
     d.ellipse([ex - 4, ey - 4, ex + 4, ey + 4], fill=(255, 230, 120))
 
 
-def scene_heat(d, x, y, w, h):
-    _sky(d, x, y, w, h, (255, 170, 60), (228, 87, 46))
+def scene_heat(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (255, 186, 74), (222, 84, 40),
+             h_left=(252, 158, 54), h_right=(255, 214, 110), h_amt=0.36,
+             mid=(244, 128, 48))
+    add_glow(img, x + w * 0.78, y + h * 0.32, w * 0.13,
+             (255, 196, 84), peak=112)
+    d = ImageDraw.Draw(img)
     _sun(d, x + w * 0.78, y + h * 0.32, 13)
-    # parched ground + flames
+    # heat shimmer: wavy pale lines rising over the ground
+    import math
+    for i in range(5):
+        sx = x + w * (0.08 + i * 0.11)
+        pts = [(sx + 2.2 * math.sin((yy - y) / 6.0 + i), yy)
+               for yy in range(int(y + h * 0.40), int(y + h * 0.70), 4)]
+        d.line(pts, fill=(255, 226, 160), width=1)
+    # parched ground: lit ridge, shadowed cracks, flames
     d.rectangle([x, y + h * 0.72, x + w, y + h], fill=(146, 64, 14))
+    d.rectangle([x, y + h * 0.72, x + w, y + h * 0.78],
+                fill=shade((146, 64, 14), 1.24))
+    for cx0, cy0, cx1 in [(0.06, 0.84, 0.2), (0.34, 0.9, 0.48),
+                         (0.58, 0.82, 0.7), (0.8, 0.9, 0.94)]:
+        d.line([(x + w * cx0, y + h * cy0), (x + w * cx1, y + h * 0.96)],
+               fill=shade((146, 64, 14), 0.62), width=2)
     for fx in (0.2, 0.45, 0.65):
         _flame(d, x + w * fx, y + h * 0.86, 11)
     # thermometer
@@ -224,8 +395,11 @@ def scene_heat(d, x, y, w, h):
     d.rectangle([tx + 3, y + h * 0.3, tx + 7, y + h * 0.78], fill=(211, 38, 61))
 
 
-def scene_court(d, x, y, w, h):
-    _sky(d, x, y, w, h, (24, 52, 96), (46, 111, 183))
+def scene_court(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (22, 48, 92), (52, 118, 190),
+             h_left=(30, 64, 116), h_right=(44, 100, 168), h_amt=0.34,
+             mid=(36, 82, 142))
+    d = ImageDraw.Draw(img)
     # courthouse columns
     base = y + h * 0.82
     for i in range(4):
@@ -243,8 +417,13 @@ def scene_court(d, x, y, w, h):
                 fill=(120, 80, 30))
 
 
-def scene_missile(d, x, y, w, h):
-    _sky(d, x, y, w, h, (30, 42, 66), (90, 110, 150))
+def scene_missile(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (28, 40, 64), (98, 120, 160),
+             h_left=(40, 56, 88), h_right=(76, 98, 138), h_amt=0.34,
+             mid=(58, 76, 112))
+    add_glow(img, x + w * 0.5, y + h * 0.5, w * 0.10,
+             (120, 170, 235), peak=62)
+    d = ImageDraw.Draw(img)
     # shield
     cx, cy = x + w * 0.5, y + h * 0.5
     d.polygon([(cx - 26, cy - 18), (cx + 26, cy - 18), (cx + 26, cy + 2),
@@ -262,8 +441,13 @@ def scene_missile(d, x, y, w, h):
            width=3)
 
 
-def scene_pilgrimage(d, x, y, w, h):
-    _sky(d, x, y, w, h, (255, 214, 120), (233, 163, 25))
+def scene_pilgrimage(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (255, 222, 132), (226, 152, 32),
+             h_left=(252, 206, 104), h_right=(255, 232, 158), h_amt=0.34,
+             mid=(244, 186, 62))
+    add_glow(img, x + w * 0.30, y + h * 0.24, w * 0.12,
+             (255, 226, 140), peak=88)
+    d = ImageDraw.Draw(img)
     # church silhouette
     bx = x + w * 0.12
     d.rectangle([bx, y + h * 0.45, bx + w * 0.3, y + h * 0.85],
@@ -274,20 +458,20 @@ def scene_pilgrimage(d, x, y, w, h):
                 fill=(120, 72, 20))
     d.line([(bx + w * 0.15, y + h * 0.02), (bx + w * 0.15, y + h * 0.12)],
            fill=(90, 50, 14), width=3)
-    # crowd of heads + flags
-    for i in range(9):
-        cx = x + w * (0.5 + i * 0.055)
-        cy = y + h * (0.72 + (i % 2) * 0.08)
-        d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=(60, 40, 20))
-        d.rectangle([cx - 6, cy + 5, cx + 6, y + h], fill=(40, 60, 110)
-                    if i % 2 else (150, 40, 60))
+    # crowd in varied tones + flags
+    crowd_dots(d, x, y, w, h,
+               [(0.5 + i * 0.055, 0.70 + (i % 2) * 0.07, 5)
+                for i in range(9)], seed=43)
     d.polygon([(x + w * 0.86, y + h * 0.3), (x + w * 0.86, y + h * 0.62),
                (x + w * 0.98, y + h * 0.46)], fill=(255, 255, 255))
     d.line([(x + w * 0.86, y + h * 0.3), (x + w * 0.86, y + h * 0.78)],
            fill=(60, 40, 20), width=2)
 
 
-def scene_chess(d, x, y, w, h):
+def scene_chess(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (96, 78, 58), (58, 46, 34),
+             h_left=(84, 68, 50), h_right=(110, 92, 68), h_amt=0.3)
+    d = ImageDraw.Draw(img)
     # board squares
     sq = min(w, h) / 4.2
     ox = x + (w - sq * 4) / 2
@@ -311,14 +495,20 @@ def scene_chess(d, x, y, w, h):
                (qx + 8, qy + 8)], fill=(20, 24, 31))
 
 
-def scene_sea(d, x, y, w, h):
-    _sky(d, x, y, w, h, (120, 180, 220), (200, 225, 240))
-    d.rectangle([x, y + h * 0.55, x + w, y + h], fill=(14, 90, 130))
-    for i in range(3):
-        wy = y + h * (0.62 + i * 0.12)
-        for wx in range(0, int(w), 26):
-            d.arc([x + wx, wy - 4, x + wx + 22, wy + 6], 180, 360,
-                  fill=(255, 255, 255), width=2)
+def scene_sea(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (110, 172, 218), (206, 230, 242),
+             h_left=(140, 192, 228), h_right=(188, 220, 240), h_amt=0.32,
+             mid=(160, 204, 234))
+    add_glow(img, x + w * 0.82, y + h * 0.2, w * 0.09,
+             (255, 240, 190), peak=84)
+    d = ImageDraw.Draw(img)
+    _sun(d, x + w * 0.82, y + h * 0.2, 8)
+    # the sea itself is a second gradient, deep over bright shallows
+    paint_bg(img, x, y + h * 0.55, w, h * 0.45, (16, 102, 146),
+             (10, 62, 96), h_left=(24, 122, 160), h_right=(12, 78, 116),
+             h_amt=0.36)
+    d = ImageDraw.Draw(img)
+    wave_lines(d, x, y, w, h, rows=4)
     # ship
     sx, sy = x + w * 0.3, y + h * 0.42
     d.polygon([(sx, sy), (sx + w * 0.4, sy), (sx + w * 0.34, sy + 12),
@@ -328,8 +518,13 @@ def scene_sea(d, x, y, w, h):
            fill=(40, 50, 66), width=2)
 
 
-def scene_money(d, x, y, w, h):
-    _sky(d, x, y, w, h, (16, 60, 40), (46, 125, 50))
+def scene_money(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (14, 54, 36), (52, 136, 56),
+             h_left=(20, 76, 44), h_right=(38, 112, 52), h_amt=0.34,
+             mid=(30, 94, 46))
+    add_glow(img, x + w * 0.8, y + h * 0.3, w * 0.08,
+             (255, 214, 84), peak=88)
+    d = ImageDraw.Draw(img)
     # rising bars
     base = y + h * 0.85
     for i, bh in enumerate((0.25, 0.45, 0.32, 0.62)):
@@ -343,31 +538,36 @@ def scene_money(d, x, y, w, h):
     d.text((cx - 5, cy - 9), "$", font=font(16, bold=True), fill=(90, 60, 0))
 
 
-def scene_rain(d, x, y, w, h):
-    _sky(d, x, y, w, h, (70, 90, 120), (140, 160, 185))
-    # cloud
+def scene_rain(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (62, 82, 114), (152, 172, 196),
+             h_left=(84, 104, 136), h_right=(120, 142, 172), h_amt=0.36,
+             mid=(104, 126, 156))
+    d = ImageDraw.Draw(img)
+    # storm cloud: shadowed belly under a lit rim, built from puffs
     cx, cy = x + w * 0.5, y + h * 0.3
     for dx, dy, r in [(-18, 0, 12), (0, -6, 15), (18, 0, 12), (0, 4, 13)]:
         d.ellipse([cx + dx - r, cy + dy - r, cx + dx + r, cy + dy + r],
                   fill=(240, 243, 246))
-    # rain
-    for i in range(8):
-        rx = x + w * (0.1 + i * 0.11)
-        d.line([(rx, y + h * 0.5), (rx - 4, y + h * 0.68)],
-               fill=(200, 220, 240), width=2)
+        d.ellipse([cx + dx - r, cy + dy + r * 0.25, cx + dx + r,
+                   cy + dy + r], fill=shade((240, 243, 246), 0.78))
+    # wind-driven rain streaks over the whole band
+    rain_streaks(d, x, y, w, h, seed=47, n=52)
     # tents
     for i, tx in enumerate((0.12, 0.45, 0.72)):
         bx = x + w * tx
+        base_col = (255, 255, 255) if i % 2 == 0 else (255, 214, 120)
         d.polygon([(bx, y + h * 0.92), (bx + 16, y + h * 0.72),
-                   (bx + 32, y + h * 0.92)],
-                  fill=(255, 255, 255) if i % 2 == 0 else (255, 214, 120))
+                   (bx + 32, y + h * 0.92)], fill=shade(base_col, 0.8))
+        d.polygon([(bx, y + h * 0.92), (bx + 16, y + h * 0.72),
+                   (bx + 16, y + h * 0.92)], fill=shade(base_col, 1.05))
 
 
-def scene_satellite(d, x, y, w, h):
-    _sky(d, x, y, w, h, (8, 12, 32), (24, 40, 80))
-    for sx, sy in [(0.15, 0.2), (0.85, 0.15), (0.7, 0.35), (0.3, 0.12)]:
-        d.ellipse([x + w * sx - 1, y + h * sy - 1, x + w * sx + 1,
-                   y + h * sy + 1], fill=(255, 255, 255))
+def scene_satellite(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (6, 10, 28), (28, 46, 88),
+             h_left=(12, 20, 48), h_right=(20, 34, 70), h_amt=0.34,
+             mid=(16, 28, 58))
+    d = ImageDraw.Draw(img)
+    star_field(d, x, y, w, h, seed=53, n=40)
     # planet with rings
     cx, cy = x + w * 0.68, y + h * 0.55
     d.ellipse([cx - 16, cy - 16, cx + 16, cy + 16], fill=(200, 120, 60))
@@ -382,8 +582,11 @@ def scene_satellite(d, x, y, w, h):
     d.rectangle([px - 8, py - 12, px - 4, py - 5], fill=(160, 170, 190))
 
 
-def scene_flag(d, x, y, w, h):
-    _sky(d, x, y, w, h, (240, 243, 246), (205, 212, 220))
+def scene_flag(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (228, 236, 244), (188, 200, 214),
+             h_left=(238, 242, 246), h_right=(206, 216, 228), h_amt=0.32,
+             mid=(216, 226, 236))
+    d = ImageDraw.Draw(img)
     # flagpole + waving flag
     px = x + w * 0.2
     d.line([(px, y + h * 0.12), (px, y + h * 0.9)], fill=(60, 60, 60), width=3)
@@ -400,8 +603,13 @@ def scene_flag(d, x, y, w, h):
               fill=(20, 85, 160))
 
 
-def scene_medical(d, x, y, w, h):
-    _sky(d, x, y, w, h, (20, 120, 110), (14, 90, 82))
+def scene_medical(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (22, 130, 118), (12, 80, 74),
+             h_left=(28, 142, 126), h_right=(16, 100, 92), h_amt=0.34,
+             mid=(18, 112, 102))
+    add_glow(img, x + w * 0.5, y + h * 0.5, w * 0.10,
+             (190, 245, 235), peak=64)
+    d = ImageDraw.Draw(img)
     cx, cy = x + w * 0.5, y + h * 0.5
     s = h * 0.1
     d.rectangle([cx - s, cy - 3 * s, cx + s, cy + 3 * s],
@@ -410,8 +618,13 @@ def scene_medical(d, x, y, w, h):
                 fill=(255, 255, 255))
 
 
-def scene_globe(d, x, y, w, h):
-    _sky(d, x, y, w, h, (16, 60, 90), (14, 124, 123))
+def scene_globe(img, d, x, y, w, h):
+    paint_bg(img, x, y, w, h, (14, 54, 86), (16, 132, 130),
+             h_left=(20, 76, 104), h_right=(12, 104, 118), h_amt=0.34,
+             mid=(14, 92, 110))
+    add_glow(img, x + w * 0.5, y + h * 0.5, w * 0.11,
+             (140, 220, 225), peak=60)
+    d = ImageDraw.Draw(img)
     cx, cy = x + w * 0.5, y + h * 0.5
     d.ellipse([cx - 20, cy - 20, cx + 20, cy + 20], fill=(46, 111, 183),
               outline=(255, 255, 255), width=2)
@@ -424,11 +637,26 @@ def scene_globe(d, x, y, w, h):
     d.ellipse([cx + 2, cy + 4, cx + 12, cy + 14], fill=(46, 125, 50))
 
 
-def scene_execution(d, x, y, w, h):
+def scene_execution(img, d, x, y, w, h):
     # Execution chamber, abstract and respectful: an empty gurney, an
     # IV stand and a wall clock. No person, no gore.
-    _sky(d, x, y, w, h, (198, 206, 216), (168, 178, 192))
+    paint_bg(img, x, y, w, h, (214, 222, 232), (158, 168, 184),
+             h_left=(196, 206, 220), h_right=(226, 232, 240), h_amt=0.3,
+             mid=(192, 202, 216))
+    d = ImageDraw.Draw(img)
+    # panel seams and a soft pool of light over the gurney
+    for fx in (0.25, 0.5, 0.75):
+        d.line([(x + w * fx, y), (x + w * fx, y + h * 0.78)],
+               fill=(172, 182, 196), width=1)
+    add_glow(img, x + w * 0.49, y + h * 0.52, w * 0.30,
+             (255, 246, 214), peak=64)
+    d = ImageDraw.Draw(img)
     d.rectangle([x, y + h * 0.78, x + w, y + h], fill=(110, 118, 130))
+    d.rectangle([x, y + h * 0.78, x + w, y + h * 0.83],
+                fill=shade((110, 118, 130), 1.22))
+    for fx in range(1, 7):
+        d.line([(x + w * fx / 7, y + h * 0.80), (x + w * fx / 7, y + h)],
+               fill=shade((110, 118, 130), 0.8), width=1)
     # wall clock
     cx, cy = x + w * 0.13, y + h * 0.30
     d.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], fill=(245, 247, 250),
@@ -440,8 +668,12 @@ def scene_execution(d, x, y, w, h):
     gy = y + h * 0.60
     d.rectangle([gx0, gy, gx1, gy + h * 0.07], fill=(238, 240, 244),
                 outline=(90, 98, 110))
+    d.rectangle([gx0, gy + h * 0.035, gx1, gy + h * 0.07],
+                fill=shade((238, 240, 244), 0.82))
     d.rectangle([gx0 + 3, gy - h * 0.07, gx0 + w * 0.09, gy],
                 fill=(250, 251, 252), outline=(90, 98, 110))
+    d.rectangle([gx0 + 3, gy - h * 0.07, gx0 + w * 0.05, gy],
+                fill=shade((250, 251, 252), 0.88))
     for fx in (0.38, 0.58):
         sx = x + w * fx
         d.line([(sx, gy - 1), (sx, gy + h * 0.07 + 1)], fill=(40, 44, 52),
@@ -464,13 +696,22 @@ def scene_execution(d, x, y, w, h):
             (x + w * 0.66, y + h * 0.58)], fill=(70, 76, 88), width=2)
 
 
-def scene_doha(d, x, y, w, h):
+def scene_doha(img, d, x, y, w, h):
     # Conference hall: a big screen with an abstract globe, a row of
     # flags, and delegates seated behind a long table.
-    _sky(d, x, y, w, h, (14, 52, 84), (12, 84, 104))
+    paint_bg(img, x, y, w, h, (12, 46, 78), (14, 96, 116),
+             h_left=(18, 62, 96), h_right=(10, 74, 104), h_amt=0.36,
+             mid=(12, 70, 98))
+    add_glow(img, x + w * 0.64, y + h * 0.30, w * 0.16,
+             (120, 190, 220), peak=58)
+    d = ImageDraw.Draw(img)
     sx0, sy0 = x + w * 0.34, y + h * 0.08
     sx1, sy1 = x + w * 0.94, y + h * 0.52
     d.rectangle([sx0, sy0, sx1, sy1], fill=(216, 230, 240))
+    d.rectangle([sx0, sy0, sx1, sy0 + (sy1 - sy0) * 0.4],
+                fill=shade((216, 230, 240), 1.06))
+    d.rectangle([sx1 - (sx1 - sx0) * 0.18, sy0, sx1, sy1],
+                fill=shade((216, 230, 240), 0.86))
     cx, cy = (sx0 + sx1) / 2, (sy0 + sy1) / 2
     r = (sy1 - sy0) * 0.36
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(46, 111, 183))
@@ -484,27 +725,33 @@ def scene_doha(d, x, y, w, h):
                fill=(200, 208, 218), width=2)
         d.rectangle([fx, y + h * 0.10, fx + w * 0.045, y + h * 0.24],
                     fill=col)
-    for i in range(6):
-        hx = x + w * (0.16 + i * 0.13)
-        hy = y + h * 0.62
-        d.ellipse([hx - 6, hy - 12, hx + 6, hy], fill=(240, 205, 170))
-        d.polygon([(hx - 10, y + h * 0.78), (hx - 6, hy),
-                   (hx + 6, hy), (hx + 10, y + h * 0.78)],
-                  fill=(30, 42, 66) if i % 2 else (90, 40, 50))
+    crowd_dots(d, x, y, w, h,
+               [(0.16 + i * 0.13, 0.56, 6) for i in range(6)], seed=37)
     d.rectangle([x + w * 0.06, y + h * 0.74, x + w * 0.96, y + h * 0.84],
                 fill=(96, 64, 32))
     d.rectangle([x + w * 0.06, y + h * 0.84, x + w * 0.96, y + h],
                 fill=(60, 40, 22))
 
 
-def scene_power(d, x, y, w, h):
+def scene_power(img, d, x, y, w, h):
     # Blackout: a dark skyline under a moon, one candle-amber window,
     # and a pylon whose wire sparks at a break.
-    _sky(d, x, y, w, h, (8, 14, 30), (26, 38, 66))
+    paint_bg(img, x, y, w, h, (6, 11, 26), (30, 44, 74),
+             h_left=(12, 20, 44), h_right=(22, 34, 62), h_amt=0.36,
+             mid=(16, 26, 52))
+    d = ImageDraw.Draw(img)
+    star_field(d, x, y, w, h, seed=41, n=36)
+    add_glow(img, x + w * 0.10, y + h * 0.16, w * 0.06,
+             (205, 220, 240), peak=66)
+    d = ImageDraw.Draw(img)
     mx, my = x + w * 0.10, y + h * 0.16
     d.ellipse([mx - 7, my - 7, mx + 7, my + 7], fill=(232, 236, 240))
-    d.ellipse([mx - 3, my - 8, mx + 8, my + 6], fill=(8, 14, 30))
-    _buildings(d, x, y, w, h, fill=(10, 16, 28), lit=(24, 34, 54))
+    d.ellipse([mx - 3, my - 8, mx + 8, my + 6], fill=(16, 24, 44))
+    _buildings(img, d, x, y, w, h, fill=(10, 16, 28), lit=(24, 34, 54),
+               seed=29)
+    add_glow(img, x + w * 0.30 + 3, y + h * 0.52 + 4, w * 0.045,
+             (255, 176, 66), peak=120)
+    d = ImageDraw.Draw(img)
     wx, wy = x + w * 0.30, y + h * 0.52
     d.rectangle([wx, wy, wx + 7, wy + 9], fill=(255, 176, 66))
     d.ellipse([wx - 3, wy - 3, wx + 10, wy + 12], outline=(255, 176, 66))
@@ -517,16 +764,27 @@ def scene_power(d, x, y, w, h):
            fill=(150, 160, 175), width=3)
     d.arc([x + w * 0.30, y + h * 0.10, px - 18, y + h * 0.42], 20, 160,
           fill=(150, 160, 175), width=2)
+    add_glow(img, x + w * 0.52, y + h * 0.30, w * 0.04,
+             (255, 200, 60), peak=110)
+    d = ImageDraw.Draw(img)
     ex, ey = x + w * 0.52, y + h * 0.30
     for dx, dy in [(0, -6), (5, -4), (6, 0), (5, 4), (0, 6), (-5, 4),
                    (-6, 0), (-5, -4)]:
         d.line([(ex, ey), (ex + dx, ey + dy)], fill=(255, 200, 60), width=2)
 
 
-def scene_mine(d, x, y, w, h):
+def scene_mine(img, d, x, y, w, h):
     # Open-pit mine: terraced benches, a headframe tower, a haul truck.
-    _sky(d, x, y, w, h, (244, 214, 150), (228, 178, 110))
+    paint_bg(img, x, y, w, h, (248, 222, 158), (222, 168, 100),
+             h_left=(240, 198, 124), h_right=(250, 232, 176), h_amt=0.34,
+             mid=(236, 192, 118))
+    add_glow(img, x + w * 0.88, y + h * 0.24, w * 0.09,
+             (255, 214, 120), peak=92)
+    d = ImageDraw.Draw(img)
     _sun(d, x + w * 0.88, y + h * 0.24, 10)
+    # dust haze drifting over the pit benches
+    smoke_puffs(d, x, y, w, h, [(0.30, 0.40, 15), (0.52, 0.34, 12)],
+                base=(232, 198, 148))
     # stepped benches: three stacked slabs of decreasing width
     slabs = [(0.15, 0.42, 0.40, 0.56, (176, 128, 84)),
              (0.10, 0.56, 0.48, 0.72, (156, 106, 66)),
@@ -534,6 +792,11 @@ def scene_mine(d, x, y, w, h):
     for fx0, fy0, fx1, fy1, col in slabs:
         d.rectangle([x + w * fx0, y + h * fy0, x + w * fx1, y + h * fy1],
                     fill=col)
+        d.rectangle([x + w * fx0, y + h * fy0, x + w * fx1,
+                     y + h * (fy0 + (fy1 - fy0) * 0.4)],
+                    fill=shade(col, 1.14))
+        d.rectangle([x + w * fx1 - w * 0.05, y + h * fy0, x + w * fx1,
+                     y + h * fy1], fill=shade(col, 0.78))
         d.line([(x + w * fx0, y + h * fy0), (x + w * fx1, y + h * fy0)],
                fill=(110, 70, 40), width=2)
     hx = x + w * 0.68
@@ -554,15 +817,27 @@ def scene_mine(d, x, y, w, h):
                   fill=(30, 32, 38))
 
 
-def scene_plane(d, x, y, w, h):
+def scene_plane(img, d, x, y, w, h):
     # A grounded airliner: parked at a terminal, coned and barriered.
-    _sky(d, x, y, w, h, (196, 222, 244), (232, 240, 248))
+    paint_bg(img, x, y, w, h, (186, 216, 242), (236, 243, 249),
+             h_left=(204, 228, 246), h_right=(226, 238, 248), h_amt=0.32,
+             mid=(214, 232, 246))
+    d = ImageDraw.Draw(img)
+    # terminal block with a lit top storey and a shadowed flank
     d.rectangle([x, y + h * 0.30, x + w * 0.16, y + h * 0.78],
                 fill=(150, 162, 178))
+    d.rectangle([x, y + h * 0.30, x + w * 0.16, y + h * 0.38],
+                fill=shade((150, 162, 178), 1.18))
+    d.rectangle([x + w * 0.11, y + h * 0.30, x + w * 0.16, y + h * 0.78],
+                fill=shade((150, 162, 178), 0.8))
     for wy in range(int(y + h * 0.38), int(y + h * 0.70), 8):
         d.rectangle([x + 4, wy, x + w * 0.16 - 4, wy + 4],
                     fill=(220, 232, 242))
     d.rectangle([x, y + h * 0.78, x + w, y + h], fill=(148, 154, 162))
+    d.rectangle([x, y + h * 0.78, x + w, y + h * 0.84],
+                fill=shade((148, 154, 162), 1.16))
+    d.rectangle([x, y + h * 0.92, x + w, y + h],
+                fill=shade((148, 154, 162), 0.84))
     fy = y + h * 0.52
     d.rounded_rectangle([x + w * 0.22, fy, x + w * 0.80, fy + h * 0.20],
                         radius=10, fill=(248, 249, 251),
@@ -595,12 +870,22 @@ def scene_plane(d, x, y, w, h):
                     fill=(70, 76, 88))
 
 
-def scene_bitcoin(d, x, y, w, h):
+def scene_bitcoin(img, d, x, y, w, h):
     # Crash chart: a plunging red line over a grid, and a coin.
-    _sky(d, x, y, w, h, (26, 20, 14), (56, 38, 18))
+    paint_bg(img, x, y, w, h, (30, 22, 15), (64, 44, 20),
+             h_left=(40, 30, 18), h_right=(56, 40, 22), h_amt=0.36,
+             mid=(44, 32, 17))
+    d = ImageDraw.Draw(img)
     for i in range(1, 4):
         gy = y + h * i / 4
-        d.line([(x, gy), (x + w, gy)], fill=(90, 70, 40), width=1)
+        d.line([(x, gy), (x + w, gy)], fill=(96, 76, 44), width=1)
+    for i in range(1, 6):
+        gx = x + w * i / 6
+        d.line([(gx, y), (gx, y + h)], fill=(70, 54, 30), width=1)
+    # the coin catches a warm glow against the dark chart
+    add_glow(img, x + w * 0.20, y + h * 0.62, w * 0.075,
+             (247, 160, 40), peak=104)
+    d = ImageDraw.Draw(img)
     pts = [(x + w * 0.06, y + h * 0.18), (x + w * 0.30, y + h * 0.30),
            (x + w * 0.48, y + h * 0.26), (x + w * 0.70, y + h * 0.58),
            (x + w * 0.90, y + h * 0.80)]
@@ -611,15 +896,36 @@ def scene_bitcoin(d, x, y, w, h):
     cx, cy = x + w * 0.20, y + h * 0.62
     d.ellipse([cx - 13, cy - 13, cx + 13, cy + 13], fill=(247, 147, 26),
               outline=(180, 100, 10), width=2)
+    d.pieslice([cx - 13, cy - 13, cx + 13, cy + 13], 40, 190,
+               fill=shade((247, 147, 26), 0.8))
+    d.ellipse([cx - 8, cy - 9, cx + 3, cy - 3], fill=(255, 196, 92))
     d.text((cx - 5, cy - 9), "B", font=font(16, bold=True), fill=(90, 50, 0))
 
 
-def scene_marbles(d, x, y, w, h):
+def scene_marbles(img, d, x, y, w, h):
     # Gambia's marble vote: a row of tall candidate drums with slotted
     # lids, voters queueing, one marble caught mid-drop, a blank IEC
     # board on posts behind them.
-    _sky(d, x, y, w, h, (250, 226, 160), (244, 196, 110))
+    paint_bg(img, x, y, w, h, (252, 232, 168), (240, 186, 96),
+             h_left=(250, 214, 130), h_right=(252, 238, 178), h_amt=0.34,
+             mid=(248, 208, 116))
+    add_glow(img, x + w * 0.86, y + h * 0.16, w * 0.20,
+             (255, 226, 130), peak=96)
+    d = ImageDraw.Draw(img)
+    _sun(d, x + w * 0.86, y + h * 0.16, 11)
+    # sun-baked earth: lit crest, shadowed trough, scattered pebbles
     d.rectangle([x, y + h * 0.80, x + w, y + h], fill=(196, 144, 84))
+    d.rectangle([x, y + h * 0.80, x + w, y + h * 0.86],
+                fill=shade((196, 144, 84), 1.16))
+    d.rectangle([x, y + h * 0.93, x + w, y + h],
+                fill=shade((196, 144, 84), 0.8))
+    import random
+    peb = random.Random(21)
+    for _ in range(46):
+        px = x + peb.uniform(0.01, 0.99) * w
+        py = y + peb.uniform(0.82, 0.98) * h
+        tone = shade((196, 144, 84), peb.uniform(0.7, 1.3))
+        d.ellipse([px - 2, py - 1, px + 2, py + 1], fill=tone)
     # notice board on two posts
     bx0, by0 = x + w * 0.36, y + h * 0.08
     bx1, by1 = x + w * 0.64, y + h * 0.34
@@ -638,23 +944,31 @@ def scene_marbles(d, x, y, w, h):
         cx = x + w * (0.10 + i * 0.115)
         top, bot = y + h * 0.52, y + h * 0.86
         d.rectangle([cx - 13, top, cx + 13, bot], fill=(120, 128, 140))
+        d.rectangle([cx - 13, top, cx - 2, bot],
+                    fill=shade((120, 128, 140), 1.2))
+        d.rectangle([cx + 5, top, cx + 13, bot],
+                    fill=shade((120, 128, 140), 0.72))
         d.rectangle([cx - 13, top + h * 0.13, cx + 13, top + h * 0.22],
                     fill=col)
+        d.rectangle([cx - 13, top + h * 0.13, cx - 2, top + h * 0.22],
+                    fill=shade(col, 1.18))
         d.ellipse([cx - 13, top - 4, cx + 13, top + 4], fill=(90, 98, 110))
+        d.arc([cx - 13, top - 4, cx + 13, top + 4], 180, 360,
+              fill=shade((90, 98, 110), 1.35), width=2)
         d.rectangle([cx - 5, top - 2, cx + 5, top + 2], fill=(20, 24, 31))
     # the marble, mid-drop into the middle drum, with motion ticks
     mx, my = x + w * 0.10 + 2 * w * 0.115, y + h * 0.40
-    d.ellipse([mx - 4, my - 4, mx + 4, my + 4], fill=(255, 255, 255),
+    d.ellipse([mx - 5, my - 5, mx + 5, my + 5], fill=(255, 255, 255),
               outline=(120, 90, 20), width=1)
+    marble_swirl(d, mx, my, 4, seed=2)
     d.line([(mx, my - 12), (mx, my - 6)], fill=(120, 90, 20), width=2)
-    # voters queueing on the right: head, body, one arm raised to drop
+    # voters queueing on the right, in varied tones, one arm raised
+    crowd_dots(d, x, y, w, h,
+               [(0.70, 0.60, 6), (0.80, 0.62, 6), (0.90, 0.60, 6)],
+               seed=13)
     for i in range(3):
         vx = x + w * (0.70 + i * 0.10)
         vy = y + h * 0.60
-        d.ellipse([vx - 6, vy - 6, vx + 6, vy + 6], fill=(96, 62, 34))
-        d.polygon([(vx - 8, y + h * 0.88), (vx - 4, vy + 6),
-                   (vx + 4, vy + 6), (vx + 8, y + h * 0.88)],
-                  fill=(150, 40, 60) if i % 2 else (30, 70, 130))
         if i == 0:
             d.line([(vx + 4, vy + 10), (vx + 14, vy - 2)],
                    fill=(96, 62, 34), width=3)
@@ -662,15 +976,24 @@ def scene_marbles(d, x, y, w, h):
                       fill=(255, 255, 255), outline=(120, 90, 20))
 
 
-def scene_intercept(d, x, y, w, h):
+def scene_intercept(img, d, x, y, w, h):
     # Night over Riyadh: skyline silhouette, a ballistic arc coming in,
     # an interceptor rising to meet it, and the burst where they met.
-    _sky(d, x, y, w, h, (20, 32, 60), (52, 74, 114))
-    for sx, sy in [(0.08, 0.14), (0.30, 0.08), (0.55, 0.18), (0.86, 0.10),
-                   (0.68, 0.06), (0.18, 0.30)]:
-        d.ellipse([x + w * sx - 1, y + h * sy - 1, x + w * sx + 1,
-                   y + h * sy + 1], fill=(220, 228, 240))
-    _buildings(d, x, y, w, h, fill=(8, 12, 26), lit=(255, 196, 92))
+    paint_bg(img, x, y, w, h, (8, 13, 34), (44, 62, 108),
+             h_left=(16, 26, 58), h_right=(30, 44, 88), h_amt=0.36,
+             mid=(22, 34, 70))
+    d = ImageDraw.Draw(img)
+    star_field(d, x, y, w, h, seed=17, n=64)
+    # a pale moon with its own halo in the top corner
+    add_glow(img, x + w * 0.93, y + h * 0.13, w * 0.09,
+             (210, 224, 248), peak=70)
+    d = ImageDraw.Draw(img)
+    d.ellipse([x + w * 0.93 - 7, y + h * 0.13 - 7, x + w * 0.93 + 7,
+               y + h * 0.13 + 7], fill=(226, 234, 246))
+    d.ellipse([x + w * 0.93 - 4, y + h * 0.13 - 5, x + w * 0.93 + 2,
+               y + h * 0.13 + 1], fill=shade((226, 234, 246), 0.88))
+    _buildings(img, d, x, y, w, h, fill=(8, 12, 26), lit=(255, 196, 92),
+               seed=23)
     # incoming ballistic arc, ending exactly at the burst point
     import math
     pts = []
@@ -687,7 +1010,9 @@ def scene_intercept(d, x, y, w, h):
     d.line([(ix, iy), (bx + 8, by + 8)], fill=(160, 210, 255), width=2)
     d.polygon([(bx + 10, by + 4), (bx + 16, by + 12), (bx + 6, by + 12)],
               fill=(220, 235, 250))
-    # the burst where they met
+    # the burst where they met: glow first, then the star over it
+    add_glow(img, bx, by, w * 0.11, (255, 178, 64), peak=118)
+    d = ImageDraw.Draw(img)
     ex, ey = bx, by
     for dx, dy in [(0, -11), (8, -8), (11, 0), (8, 8), (0, 11), (-8, 8),
                    (-11, 0), (-8, -8)]:
@@ -700,29 +1025,50 @@ def scene_intercept(d, x, y, w, h):
     d.ellipse([dx - 2, dy - 2, dx + 2, dy + 2], fill=(255, 120, 80))
 
 
-def scene_tunnel(d, x, y, w, h):
+def scene_tunnel(img, d, x, y, w, h):
     # Inside the Jikeng Tunnel: the arched bore, a semi-trailer alight,
     # smoke banked against the crown, a bus stopped behind it.
-    _sky(d, x, y, w, h, (74, 78, 86), (44, 46, 54))
-    # tunnel arch: lighter bore cut into the rock face
+    paint_bg(img, x, y, w, h, (58, 62, 70), (26, 28, 34),
+             h_left=(44, 48, 56), h_right=(66, 70, 78), h_amt=0.34,
+             mid=(40, 43, 50))
+    d = ImageDraw.Draw(img)
+    # tunnel arch: two-tone bore — lit crown, shadowed haunches
     d.pieslice([x + w * 0.06, y + h * 0.02, x + w * 0.94, y + h * 1.10],
-               180, 360, fill=(96, 102, 112))
+               180, 360, fill=(104, 110, 120))
+    d.pieslice([x + w * 0.06, y + h * 0.02, x + w * 0.50, y + h * 1.10],
+               180, 270, fill=shade((104, 110, 120), 0.78))
     d.rectangle([x + w * 0.06, y + h * 0.52, x + w * 0.94, y + h],
                 fill=(96, 102, 112))
+    d.rectangle([x + w * 0.06, y + h * 0.52, x + w * 0.30, y + h],
+                fill=shade((96, 102, 112), 0.8))
+    # arch ribs catching the light
+    for fx in (0.22, 0.38, 0.62, 0.78):
+        d.arc([x + w * (fx - 0.14), y + h * 0.04, x + w * (fx + 0.14),
+               y + h * 0.62], 185, 355, fill=(150, 156, 166), width=2)
     d.rectangle([x, y + h * 0.78, x + w, y + h], fill=(40, 42, 48))
+    d.rectangle([x, y + h * 0.78, x + w, y + h * 0.83],
+                fill=shade((40, 42, 48), 1.3))
     d.line([(x + w * 0.5, y + h * 0.86), (x + w * 0.5, y + h)],
            fill=(240, 220, 120), width=2)
-    # smoke banked under the crown
-    for cx, cy, r in [(0.30, 0.20, 16), (0.48, 0.14, 20), (0.66, 0.20, 15),
-                      (0.55, 0.26, 14)]:
-        d.ellipse([x + w * cx - r, y + h * cy - r * 0.55,
-                   x + w * cx + r, y + h * cy + r * 0.55],
-                  fill=(140, 146, 154))
+    # firelight washing the bore behind the trailer
+    add_glow(img, x + w * 0.46, y + h * 0.46, w * 0.13,
+             (255, 138, 52), peak=104)
+    d = ImageDraw.Draw(img)
+    # smoke banked under the crown, layered puffs
+    smoke_puffs(d, x, y, w, h,
+                [(0.30, 0.20, 17), (0.48, 0.14, 21), (0.66, 0.20, 16),
+                 (0.55, 0.27, 15)], base=(148, 154, 162))
     # the semi-trailer, alight amidships
     tx, ty = x + w * 0.30, y + h * 0.52
     d.rectangle([tx, ty, tx + w * 0.30, ty + h * 0.20], fill=(178, 184, 192))
+    d.rectangle([tx, ty, tx + w * 0.30, ty + h * 0.07],
+                fill=shade((178, 184, 192), 1.16))
+    d.rectangle([tx, ty + h * 0.14, tx + w * 0.30, ty + h * 0.20],
+                fill=shade((178, 184, 192), 0.78))
     d.rectangle([tx + w * 0.30, ty + h * 0.05, tx + w * 0.37, ty + h * 0.20],
                 fill=(150, 40, 50))
+    d.rectangle([tx + w * 0.30, ty + h * 0.05, tx + w * 0.37, ty + h * 0.10],
+                fill=shade((150, 40, 50), 1.22))
     for fx in (0.38, 0.46, 0.54):
         _flame(d, x + w * fx, ty + 2, 10)
     for wx in (tx + w * 0.03, tx + w * 0.32):
@@ -735,7 +1081,7 @@ def scene_tunnel(d, x, y, w, h):
                         fill=(52, 96, 150))
     for i in range(4):
         wx = bx + 5 + i * (w * 0.05)
-        d.rectangle([wx, by + 3, wx + w * 0.035, by + max(5, h * 0.08)],
+        d.rectangle([wx, by + 4, wx + w * 0.035, by + h * 0.08],
                     fill=(210, 228, 240))
     for wx in (bx + w * 0.03, bx + w * 0.18):
         d.ellipse([wx, by + h * 0.15, wx + 8, by + h * 0.15 + 8],
@@ -744,52 +1090,6 @@ def scene_tunnel(d, x, y, w, h):
               fill=(255, 176, 66))
     d.ellipse([bx + w * 0.24 - 6, by + h * 0.10, bx + w * 0.24 - 2,
                by + h * 0.10 + 4], fill=(255, 176, 66))
-
-
-def scene_barrage(d, x, y, w, h):
-    # The overnight barrage on Kyiv, drawn at dawn: a warm horizon
-    # under a deep-blue sky, the skyline in silhouette with lit
-    # windows, two incoming streaks ending in bright bursts, one
-    # interceptor trail rising, and the Kaniv dam across the river
-    # band at the bottom. The dawn edge and the bursts keep the band
-    # lit — this is a hero scene, not a night mosaic tile.
-    import math
-    _sky(d, x, y, w, h, (26, 44, 84), (232, 138, 76))
-    for sx, sy in [(0.10, 0.12), (0.34, 0.07), (0.58, 0.14), (0.84, 0.09)]:
-        d.ellipse([x + w * sx - 1, y + h * sy - 1, x + w * sx + 1,
-                   y + h * sy + 1], fill=(225, 232, 242))
-    _buildings(d, x, y + int(h * 0.06), w, int(h * 0.72),
-               fill=(18, 24, 42), lit=(255, 196, 92))
-    # river band + the dam wall across it
-    d.rectangle([x, y + h * 0.80, x + w, y + h], fill=(44, 66, 98))
-    d.rectangle([x + w * 0.30, y + h * 0.76, x + w * 0.78, y + h * 0.84],
-                fill=(150, 158, 168))
-    d.line([(x + w * 0.30, y + h * 0.76), (x + w * 0.78, y + h * 0.76)],
-           fill=(210, 216, 224), width=2)
-    # two incoming streaks, dashed, each ending in a burst
-    bursts = []
-    for (fx, fy, tx, ty) in [(0.04, 0.05, 0.34, 0.34),
-                             (0.52, 0.02, 0.70, 0.28)]:
-        pts = []
-        for t in range(25):
-            u = t / 24
-            px = x + w * (fx + (tx - fx) * u)
-            py = y + h * (fy + (ty - fy) * u
-                          - 0.10 * math.sin(math.pi * u))
-            pts.append((px, py))
-        for i in range(0, len(pts) - 1, 2):
-            d.line([pts[i], pts[i + 1]], fill=(255, 150, 95), width=3)
-        bursts.append((x + w * tx, y + h * ty))
-    # interceptor trail rising from the skyline to the first burst
-    bx, by = bursts[0]
-    d.line([(x + w * 0.86, y + h * 0.78), (bx + 6, by + 6)],
-           fill=(165, 212, 255), width=2)
-    for ex, ey in bursts:
-        for dx, dy in [(0, -11), (8, -8), (11, 0), (8, 8), (0, 11),
-                       (-8, 8), (-11, 0), (-8, -8)]:
-            d.line([(ex, ey), (ex + dx, ey + dy)], fill=(255, 200, 70),
-                   width=3)
-        d.ellipse([ex - 5, ey - 5, ex + 5, ey + 5], fill=(255, 236, 160))
 
 
 SCENES = {
@@ -815,21 +1115,29 @@ SCENES = {
     "marbles": scene_marbles,
     "intercept": scene_intercept,
     "tunnel": scene_tunnel,
-    "barrage": scene_barrage,
 }
 
 
-def draw_scene(d, kind, x, y, w, h, figure=None):
-    SCENES[kind](d, x, y, w, h)
+def draw_scene(img, d, kind, x, y, w, h, figure=None):
+    """Paint one scene band, then grain it and clip it to its box:
+    snapshot the page, paint, blend the band with fine noise, and
+    restore everything outside the band from the snapshot so a glow
+    can never bleed into a neighbouring band."""
+    snapshot = img.copy()
+    SCENES[kind](img, d, x, y, w, h)
+    band = img.crop((int(x), int(y), int(x + w), int(y + h)))
+    noise = Image.effect_noise((int(w), int(h)), 30).convert("RGB")
+    band = Image.blend(band, noise, 0.10)
+    img.paste(snapshot, (0, 0))
+    img.paste(band, (int(x), int(y)))
+    d = ImageDraw.Draw(img)
     if figure:
-        fsize = 22 if h >= 60 else 13
-        fnt = font(fsize, bold=True)
+        fnt = font(22, bold=True)
         tw = text_w(d, figure, fnt)
-        pad = 5
-        bh = fsize + 8
-        d.rectangle([x + w - tw - pad * 2 - 3, y + h - bh - 3,
-                     x + w - 3, y + h - 3], fill=(10, 30, 60))
-        d.text((x + w - tw - pad - 3, y + h - bh - 1), figure, font=fnt,
+        pad = 6
+        d.rectangle([x + w - tw - pad * 2 - 4, y + h - 30,
+                     x + w - 4, y + h - 4], fill=(10, 30, 60))
+        d.text((x + w - tw - pad - 4, y + h - 28), figure, font=fnt,
                fill=(255, 255, 255))
 
 
@@ -838,170 +1146,110 @@ MARGIN = 10
 GUT = 8
 COL_W = (W - 2 * MARGIN - 2 * GUT) // 3  # 330
 
-MAST_H = 84
-TIME_H = 22
-KPI_H = 62
-HERO_H = 214
-CARD_H = 94
-ALSO_HDR = 19
-ALSO_PITCH = 11
-ZONE_H = 122
-FOOT_H = 26
+MAST_H = 78
+KPI_H = 66
+HERO_H = 194
+CARD_H = 98
+TIME_H = 28
+ZONE_H = 104
+FOOT_H = 36
 
 
 def draw_masthead(d, counts):
     d.rectangle([0, 0, W, MAST_H], fill=NAVY)
     d.rectangle([0, MAST_H - 4, W, MAST_H], fill=GOLD)
-    d.text((MARGIN, 6), "THE WORLD IN ONE DAY",
-           font=font(11, bold=True), fill=GOLD)
-    d.text((MARGIN, 20), "SATURDAY 5 DECEMBER 2026",
-           font=font(33, bold=True, serif=True), fill=(255, 255, 255))
-    sub = ("Gambia votes by marble · Ukraine counts 12 dead in "
-           "overnight barrage · Hostages held at Reko Diq")
-    sub_f = font(12, serif=True)
-    if text_w(d, sub, sub_f) > W - 2 * MARGIN:
-        raise ValueError("masthead sub-headline too wide")
-    d.text((MARGIN, 64), sub, font=sub_f, fill=CORAL)
+    d.text((MARGIN, 8), "THE WORLD IN ONE DAY",
+           font=font(13, bold=True), fill=GOLD)
+    d.text((MARGIN, 26), "SATURDAY 5 DECEMBER 2026",
+           font=font(36, bold=True), fill=(255, 255, 255))
     right = (f"{counts['stories']} STORIES  ·  {counts['regions']} REGIONS"
              f"  ·  {counts['fields']} FIELDS")
-    d.text((W - MARGIN - text_w(d, right, font(15, bold=True)), 8), right,
+    d.text((W - MARGIN - text_w(d, right, font(15, bold=True)), 10), right,
            font=font(15, bold=True), fill=(255, 255, 255))
     d.text((W - MARGIN - text_w(d, "Cards ordered by consequence",
-                                font(11)), 28),
+                                font(11)), 30),
            "Cards ordered by consequence", font=font(11),
            fill=(180, 195, 215))
-    d.text((W - MARGIN - text_w(d, "Every story dated 5 December",
-                                font(11)), 44),
-           "Every story dated 5 December", font=font(11),
+    d.text((W - MARGIN - text_w(d, "All times UTC  ·  All stories 5 Dec",
+                                font(11)), 46),
+           "All times UTC  ·  All stories 5 Dec", font=font(11),
            fill=(180, 195, 215))
 
 
 def draw_kpis(d, y):
     d.rectangle([0, y, W, y + KPI_H], fill=(255, 255, 255))
     d.line([(0, y + KPI_H - 1), (W, y + KPI_H - 1)], fill=CARD_LINE, width=1)
-    d.text((MARGIN, y + 2), "SATURDAY IN NUMBERS — story no. in red",
-           font=font(9, bold=True), fill=MUTED)
+    d.text((MARGIN, y + 3), "BY THE NUMBERS", font=font(10, bold=True),
+           fill=MUTED)
     cell_w = (W - 2 * MARGIN) / 6
     for i, kpi in enumerate(stories.KPIS):
         cx = MARGIN + i * cell_w
         if i:
             d.line([(cx - 4, y + 8), (cx - 4, y + KPI_H - 8)],
                    fill=CARD_LINE, width=1)
-        num_f = font(36, bold=True)
-        while text_w(d, kpi["num"], num_f) > cell_w - 30 and num_f.size > 28:
+        num_f = font(40, bold=True)
+        while text_w(d, kpi["num"], num_f) > cell_w - 30 and num_f.size > 30:
             num_f = font(num_f.size - 2, bold=True)
-        d.text((cx, y + 11), kpi["num"], font=num_f, fill=NAVY)
+        d.text((cx, y + 13), kpi["num"], font=num_f, fill=NAVY)
         # superscript link to the numbered story this figure comes from
-        d.text((cx + text_w(d, kpi["num"], num_f) + 2, y + 11),
+        d.text((cx + text_w(d, kpi["num"], num_f) + 2, y + 13),
                str(kpi["story"]), font=font(14, bold=True), fill=RED)
         lab = fit_lines(d, kpi["label"], font(9), cell_w - 10, 1)
-        d.text((cx, y + 50), lab[0], font=font(9), fill=MUTED)
+        d.text((cx, y + 53), lab[0], font=font(9), fill=MUTED)
 
 
-def draw_source_chip(d, x, y, source):
-    """Source string on a small navy chip at the scene's bottom-left."""
-    fnt = font(8, bold=True)
-    w = int(text_w(d, source, fnt)) + 10
-    d.rectangle([x, y - 15, x + w, y], fill=NAVY)
-    d.text((x + 5, y - 13), source, font=fnt, fill=(255, 255, 255))
-    return w
-
-
-def draw_kicker(d, item, x, y, badge=None):
-    """REGION · TOPIC kicker line, red bold, with the status badge at
-    its right end. Returns the y below the line."""
-    kick = f"{item['region'].upper()} · {item['field'].upper()}"
-    d.text((x, y), kick, font=font(10, bold=True), fill=RED)
-    if badge:
-        bw = int(text_w(d, f" {badge} ", font(9, bold=True))) + 8
-        draw_badge(d, x + COL_W - 12 - bw, y - 1, badge)
-    return y + 13
-
-
-def draw_why_box(d, why, x, y, w):
-    """Boxed WHY IT MATTERS, exactly 2 lines: the bold red label leads
-    line 1, the text wraps behind it. Returns the y below the box."""
-    box_h = 24
-    d.rectangle([x, y, x + w, y + box_h], fill=WHY_BG)
-    d.rectangle([x, y, x + 3, y + box_h], fill=RED)
-    label = "WHY IT MATTERS "
-    lf = font(9, bold=True)
-    tf = font(10)
-    lw = text_w(d, label, lf)
-    inner = w - 12
-    words = why.split()
-    lines, cur = [], ""
-    cap = inner - lw
-    for word in words:
-        trial = f"{cur} {word}".strip()
-        if text_w(d, trial, tf) <= cap or not cur:
-            cur = trial
-        else:
-            lines.append(cur)
-            cur = word
-            cap = inner
-    if cur:
-        lines.append(cur)
-    if len(lines) > 2:
-        raise ValueError(f"WHY needs {len(lines)} lines (max 2): {why!r}")
-    d.text((x + 8, y + 2), label, font=lf, fill=RED)
-    d.text((x + 8 + lw, y + 1), lines[0], font=tf, fill=INK)
-    if len(lines) > 1:
-        d.text((x + 8, y + 12), lines[1], font=tf, fill=INK)
-    return y + box_h
-
-
-def draw_hero(d, hero, num, x, y):
+def draw_hero(img, d, hero, num, x, y):
     d.rectangle([x, y, x + COL_W, y + HERO_H], fill=PAPER,
                 outline=CARD_LINE, width=1)
-    draw_scene(d, hero["scene"], x + 1, y + 1, COL_W - 2, 96,
+    draw_scene(img, d, hero["scene"], x + 1, y + 1, COL_W - 2, 110,
                figure=hero.get("figure"))
-    draw_source_chip(d, x + 5, y + 95, hero["source"])
+    d = ImageDraw.Draw(img)
     d.rectangle([x + 1, y + 1, x + 25, y + 19], fill=NAVY)
     d.text((x + 8, y + 3), str(num), font=font(11, bold=True),
            fill=(255, 255, 255))
-    ty = draw_kicker(d, hero, x + 6, y + 100, badge=hero["badge"])
-    head = fit_lines(d, hero["headline"], font(16, bold=True, serif=True),
-                     COL_W - 12, 2)
-    for line in head:
-        d.text((x + 6, ty), line, font=font(16, bold=True, serif=True),
-               fill=INK)
-        ty += 17
-    ty += 2
-    brief = fit_lines(d, hero["brief"], font(11), COL_W - 12, 3)
-    for line in brief:
-        d.text((x + 6, ty), line, font=font(11), fill=INK)
-        ty += 12
-    draw_why_box(d, hero["why"], x + 6, y + HERO_H - 26, COL_W - 12)
+    ty = y + 114
+    head = fit_lines(d, hero["headline"], font(20, bold=True), COL_W - 12, 1)
+    d.text((x + 6, ty), head[0], font=font(20, bold=True), fill=INK)
+    ty += 24
+    sub = fit_lines(d, hero["sub"], font(12), COL_W - 12, 2)
+    for line in sub:
+        d.text((x + 6, ty), line, font=font(12), fill=INK)
+        ty += 15
+    why = fit_lines(d, "WHY: " + hero["why"], font(11), COL_W - 12, 1)
+    d.text((x + 6, ty), why[0], font=font(11), fill=(90, 60, 0))
+    ty += 14
+    d.text((x + 6, ty), hero["source"], font=font(9), fill=MUTED)
+    bw = int(text_w(d, f" {hero['badge']} ", font(9, bold=True))) + 8
+    draw_badge(d, x + COL_W - bw - 6, ty - 1, hero["badge"])
 
 
-def draw_card(d, card, num, x, y):
+def draw_card(img, d, card, num, x, y):
     d.rectangle([x, y, x + COL_W, y + CARD_H], fill=PAPER,
                 outline=CARD_LINE, width=1)
-    draw_scene(d, card["scene"], x + 1, y + 1, COL_W - 2, 34,
+    draw_scene(img, d, card["scene"], x + 1, y + 1, COL_W - 2, 54,
                figure=card.get("figure"))
-    draw_source_chip(d, x + 5, y + 33, card["source"])
+    d = ImageDraw.Draw(img)
     # number chip over the scene's top-left corner
     d.rectangle([x + 1, y + 1, x + 25, y + 19], fill=NAVY)
     d.text((x + 8, y + 3), str(num), font=font(11, bold=True),
            fill=(255, 255, 255))
-    ty = draw_kicker(d, card, x + 6, y + 38, badge=card["badge"])
-    head = fit_lines(d, card["headline"],
-                     font(13, bold=True, serif=True), COL_W - 12, 1)
-    d.text((x + 6, ty), head[0], font=font(13, bold=True, serif=True),
-           fill=INK)
+    ty = y + 57
+    head = fit_lines(d, card["headline"], font(15, bold=True), COL_W - 12, 1)
+    d.text((x + 6, ty), head[0], font=font(15, bold=True), fill=INK)
     ty += 17
-    brief = fit_lines(d, card["brief"], font(10), COL_W - 12, 2)
-    for line in brief:
-        d.text((x + 6, ty), line, font=font(10), fill=INK)
-        ty += 11
+    why = fit_lines(d, "WHY: " + card["why"], font(10), COL_W - 12, 1)
+    d.text((x + 6, ty), why[0], font=font(10), fill=(90, 60, 0))
+    ty += 12
+    d.text((x + 6, ty), card["source"], font=font(9), fill=MUTED)
+    bw = int(text_w(d, f" {card['badge']} ", font(9, bold=True))) + 8
+    draw_badge(d, x + COL_W - bw - 6, ty - 1, card["badge"])
 
 
 def draw_also(d, y, n_items):
-    d.text((MARGIN, y + 1), "ALSO ON SATURDAY", font=font(12, bold=True),
+    d.text((MARGIN, y + 2), "ALSO ON SATURDAY", font=font(12, bold=True),
            fill=NAVY)
     d.text((MARGIN + text_w(d, "ALSO ON SATURDAY ", font(12, bold=True)) + 4,
-            y + 1), "— numbered briefs, each with its source",
+            y + 2), "— numbered briefs, each with its source",
            font=font(11), fill=MUTED)
     col_w = (W - 2 * MARGIN - GUT) // 2
     rows = (n_items + 1) // 2
@@ -1010,26 +1258,25 @@ def draw_also(d, y, n_items):
         col = i // rows
         row = i % rows
         x = MARGIN + col * (col_w + GUT)
-        iy = y + ALSO_HDR + row * ALSO_PITCH
+        iy = y + 18 + row * 12
         num = f"{i + 1:2d}."
-        d.text((x, iy), num, font=font(10, bold=True), fill=NAVY)
+        d.text((x, iy), num, font=font(11, bold=True), fill=NAVY)
         txt = f"{item['text']} ({item['source']})"
-        lines = fit_lines(d, txt, font(10), col_w - 26, 1)
-        d.text((x + 24, iy), lines[0], font=font(10), fill=INK)
+        lines = fit_lines(d, txt, font(11), col_w - 26, 1)
+        d.text((x + 24, iy), lines[0], font=font(11), fill=INK)
 
 
 def draw_timeline(d, y):
-    # One-line strip directly under the masthead; measured in DejaVu
-    # Sans Bold, the font the renderer actually loads for it.
-    fnt = font(10, bold=True)
+    # One-line strip; measured in DejaVu Sans Bold, the renderer's font.
+    fnt = font(11, bold=True)
     parts = [f"{t['time']} {t['text']}" for t in stories.TIMELINE]
-    line = "THE DAY IN UTC:  " + " · ".join(parts)
+    line = "5 DEC UTC:  " + " · ".join(parts)
     if text_w(d, line, fnt) > W - 2 * MARGIN:
         raise ValueError(
             f"timeline too long at {text_w(d, line, fnt):.0f}px "
             f"(max {W - 2 * MARGIN}): {line!r}")
-    d.rectangle([0, y, W, y + TIME_H], fill=NAVY2)
-    d.text((MARGIN, y + 5), line, font=fnt, fill=(255, 255, 255))
+    d.rectangle([0, y, W, y + TIME_H], fill=NAVY)
+    d.text((MARGIN, y + 7), line, font=fnt, fill=(255, 255, 255))
 
 
 # ------------------------------------------------------------------- map
@@ -1043,7 +1290,7 @@ def draw_timeline(d, y):
 # Gulf dip, India's triangle, the SE-Asia peninsula, the Horn of
 # Africa, a Durban bulge on the KZN coast, Australia's south-eastern
 # bulge.
-MAP_W = 360
+MAP_W = 336
 LAT_TOP, LAT_BOT = 85, -62
 
 LAND_SHAPES = [
@@ -1187,8 +1434,8 @@ def map_transform(mx, my, mw, mh):
 # Pin markers sit a few pixels off their true point where two stories
 # share a coastline, so no two pins overlap; every nudged pin stays on
 # its landmass (audited: point-in-polygon + pairwise distance).
-PIN_NUDGES = {2: (-5, -4), 3: (10, -2), 4: (0, 6), 7: (3, 6),
-              8: (-3, 2), 9: (3, 3), 12: (6, -4)}
+PIN_NUDGES = {2: (0, 6), 4: (3, 6), 5: (-5, -4), 7: (8, -6),
+              8: (3, 3), 11: (6, -1)}
 PIN_R = 5
 
 
@@ -1197,12 +1444,12 @@ def draw_bottom(d, y):
     date-check box filling the rest of the width."""
     # --- map block
     mx, my, mw, mh = MARGIN, y, MAP_W, ZONE_H
-    d.rectangle([mx, my, mx + mw, my + mh], fill=MAP_BG,
+    d.rectangle([mx, my, mx + mw, my + mh], fill=LIGHT_BLUE,
                 outline=CARD_LINE, width=1)
     proj = map_transform(mx, my, mw, mh)
     for shape in LAND_SHAPES:
         pts = [proj(lon, lat) for lon, lat in shape]
-        d.polygon(pts, fill=LAND, outline=LAND_LINE)
+        d.polygon(pts, fill=(176, 196, 214))
     d.text((mx + 6, my + 4), "WHERE IT HAPPENED", font=font(11, bold=True),
            fill=NAVY)
     d.text((mx + 6, my + 17), "pins = the numbered stories",
@@ -1223,37 +1470,38 @@ def draw_bottom(d, y):
     d.rectangle([cx, y, cx + cw, y + ZONE_H], fill=AMBER_BG)
     d.rectangle([cx, y, cx + cw, y + ZONE_H], outline=(200, 170, 60),
                 width=1)
-    d.text((cx + 8, y + 8), "DATE-CHECK — NOT 5 DECEMBER",
+    d.text((cx + 8, y + 6), "DATE-CHECK — NOT 5 DECEMBER",
            font=font(11, bold=True), fill=(120, 80, 0))
     lines = list(stories.DATECHECK)
     if len(lines) > 3:
         raise ValueError(f"date-check has {len(lines)} lines (max 3)")
-    ly = y + 36
+    ly = y + 26
     for line in lines:
         fitted = fit_lines(d, line, font(10), cw - 16, 1)
         d.text((cx + 8, ly), fitted[0], font=font(10), fill=(60, 45, 0))
-        ly += 22
-    d.text((cx + 8, y + ZONE_H - 16),
-           "Everything else on this page is dated Saturday 5 December.",
-           font=font(9), fill=(120, 80, 0))
+        ly += 16
 
 
 def draw_footer(d, y, counts):
     tally = "  ·  ".join(
         f"{r} {n}" for r, n in stories.REGION_TALLY.items())
-    d.text((MARGIN, y + 1), tally, font=font(11, bold=True), fill=NAVY)
+    d.text((MARGIN, y + 2), tally, font=font(11, bold=True), fill=NAVY)
     d.text((MARGIN, y + 14),
            "Sources named on every card and brief; figures re-verified "
            "from those sources at build time. Every scene drawn.",
-           font=font(9), fill=MUTED)
+           font=font(10), fill=MUTED)
+    d.text((MARGIN, y + 25),
+           "Badges: CONFIRMED = verified  ·  REPORTED = reported, not yet "
+           "confirmed  ·  SCHEDULED = due today.",
+           font=font(10), fill=MUTED)
 
 
 def build():
     rows = (len(stories.CARDS) + 2) // 3
     cards_h = rows * CARD_H
     also_rows = (len(stories.ALSO) + 1) // 2
-    also_h = ALSO_HDR + also_rows * ALSO_PITCH
-    total = (MAST_H + TIME_H + KPI_H + HERO_H + cards_h + also_h
+    also_h = 18 + also_rows * 12
+    total = (MAST_H + KPI_H + HERO_H + cards_h + also_h + TIME_H
              + ZONE_H + FOOT_H)
     if total != H:
         raise ValueError(f"layout totals {total}px, not {H}: "
@@ -1264,24 +1512,24 @@ def build():
     y = 0
     draw_masthead(d, counts)
     y += MAST_H
-    draw_timeline(d, y)
-    y += TIME_H
     draw_kpis(d, y)
     y += KPI_H
     for i, hero in enumerate(stories.HEROES):
-        draw_hero(d, hero, i + 1, MARGIN + i * (COL_W + GUT), y)
+        draw_hero(img, d, hero, i + 1, MARGIN + i * (COL_W + GUT), y)
     y += HERO_H
     num = 4
     for row in range(rows):
         for col in range(3):
             idx = row * 3 + col
             if idx < len(stories.CARDS):
-                draw_card(d, stories.CARDS[idx], num,
+                draw_card(img, d, stories.CARDS[idx], num,
                           MARGIN + col * (COL_W + GUT), y)
                 num += 1
         y += CARD_H
     draw_also(d, y, len(stories.ALSO))
     y += also_h
+    draw_timeline(d, y)
+    y += TIME_H
     draw_bottom(d, y)
     y += ZONE_H
     draw_footer(d, y, counts)
